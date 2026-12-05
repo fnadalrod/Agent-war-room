@@ -245,6 +245,10 @@ impl SessionInput for TerminalInput {
         if let Some(pane) = &host.tmux_pane {
             return tmux::send_text(host.tmux_socket.as_deref(), pane, text, true).map_err(PortError::Failed);
         }
+        #[cfg(target_os = "linux")]
+        if crate::desktop::konsole::konsole_pid(host).is_some() {
+            return crate::desktop::konsole::send_text(host, text).map_err(PortError::Failed);
+        }
         Err(PortError::Failed(locale::external_terminal_no_input().into()))
     }
 }

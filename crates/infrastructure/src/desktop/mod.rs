@@ -2,6 +2,8 @@
 //! (`WindowRaiser`: KWin on Linux, the app on macOS, the top-level window on Windows).
 
 #[cfg(target_os = "linux")]
+pub mod konsole;
+#[cfg(target_os = "linux")]
 mod kwin;
 #[cfg(target_os = "macos")]
 mod macos;

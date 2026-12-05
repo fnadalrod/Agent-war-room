@@ -50,6 +50,10 @@ in_warp: boolean,
  */
 pty_id: string | null, 
 /**
+ * The app can type into its terminal (its own, tmux or Konsole): replies go straight there.
+ */
+can_type: boolean, 
+/**
  * There is a pending permission that can be approved or denied from the app.
  */
 can_approve: boolean, 

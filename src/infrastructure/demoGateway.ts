@@ -163,6 +163,7 @@ function session(p: Partial<SessionView> & Pick<SessionView, "id" | "attention" 
     tmux_pane: null,
     in_warp: false,
     pty_id: null,
+    can_type: false,
     can_approve: false,
     awaiting_question: false,
     pending_question: null,
@@ -245,6 +246,8 @@ function initialRooms(): RoomView[] {
           attention: "finished",
           status_label: STATUS.finished,
           title: "Document the test bench",
+          // In a Konsole tab: replies are typed straight into it.
+          can_type: true,
           skills: [
             { name: "teacher-content", source: "personal", by_user: true, by_agent: false, count: 1, last_at: minutes(30) },
             { name: "claude-api", source: "builtin", by_user: false, by_agent: true, count: 3, last_at: minutes(7) },

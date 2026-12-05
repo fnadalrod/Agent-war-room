@@ -32,7 +32,12 @@ scrollback for re-attaching. Closing the window keeps PTYs alive (app lives in t
 ## Typing into a session (launch.rs::TerminalInput)
 
 PTY → write text, wait ~60 ms, then `\r` (sent together, Enter would be taken as a pasted newline).
-tmux → `send-keys -l <text>` then `Enter`. Anything else → error "use Go to".
+tmux → `send-keys -l <text>` then `Enter`. Konsole (Linux, `desktop/konsole.rs`) → its DBus API:
+`org.kde.konsole-<pid of the konsole in the ancestry>`, the `/Sessions/<n>` whose
+`foregroundProcessId` is the agent (else whose shell `processId` is in its lineage), `sendText`
+the text, ~60 ms, then `sendText "\r"`. **Unverified live** (typing into the user's Konsole needs
+their go-ahead). Anything else (Warp has no API to type into a pane) → error "use Go to".
+`TerminalHost::typable` → `SessionView.can_type` tells the front where replies can go.
 
 ## Driving Claude's TUI in a raw PTY (tests)
 

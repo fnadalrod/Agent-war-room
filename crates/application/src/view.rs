@@ -206,6 +206,8 @@ pub struct SessionView {
     pub in_warp: bool,
     /// The app's own terminal: can be viewed and typed into from here.
     pub pty_id: Option<String>,
+    /// The app can type into its terminal (its own, tmux or Konsole): replies go straight there.
+    pub can_type: bool,
     /// There is a pending permission that can be approved or denied from the app.
     pub can_approve: bool,
     /// The agent is waiting for an answer to a question (not a permission decision).
@@ -614,6 +616,7 @@ pub(crate) fn session_view(
         tmux_pane: s.host.tmux_pane.clone(),
         in_warp: s.host.warp_focus_url.is_some(),
         pty_id: s.host.pty_id.clone(),
+        can_type: s.host.typable(),
         can_approve,
         awaiting_question,
         pending_question,

@@ -41,6 +41,11 @@ pub struct TerminalHost {
 
 impl TerminalHost {
     /// PIDs above the agent, nearest first: candidates for its window.
+    /// The app can type into it: its own terminal, a tmux pane or a Konsole tab (Konsole's DBus API).
+    pub fn typable(&self) -> bool {
+        self.pty_id.is_some() || self.tmux_pane.is_some() || self.ancestry.iter().any(|p| p.name == "konsole")
+    }
+
     pub fn pids_above_agent(&self) -> Vec<u32> {
         let above = match self.agent_pid {
             Some(agent) => self.ancestry.iter().skip_while(|p| p.pid != agent).skip(1).collect::<Vec<_>>(),

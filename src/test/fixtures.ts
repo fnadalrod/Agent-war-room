@@ -35,6 +35,7 @@ export function aSession(p: Partial<SessionView> = {}): SessionView {
     tmux_pane: null,
     in_warp: false,
     pty_id: null,
+    can_type: false,
     can_approve: false,
     awaiting_question: false,
     pending_question: null,
