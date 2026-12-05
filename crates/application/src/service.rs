@@ -552,6 +552,20 @@ impl WarRoomService {
         self.ports.launcher.launch(&request)
     }
 
+    /// The next prompt the agent suggests, when its screen can be read and it waits for you.
+    pub fn prompt_suggestion(&self, id: SessionId) -> PortResult<Option<String>> {
+        let host = {
+            let room = self.room();
+            let session = known(&room, &id)?;
+            let waits = matches!(session.status, awr_domain::SessionStatus::AwaitingInput);
+            if !session.is_alive() || !waits || session.provider != ProviderKind::Claude {
+                return Ok(None);
+            }
+            session.host.clone()
+        };
+        Ok(self.ports.input.suggestion(&host))
+    }
+
     /// Types a message into the session and sends it (Enter).
     pub fn send_input(&self, id: SessionId, text: &str) -> PortResult<()> {
         let host = {

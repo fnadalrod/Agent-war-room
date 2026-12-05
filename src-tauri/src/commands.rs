@@ -168,6 +168,11 @@ pub async fn set_auto_approve_policy(
 }
 
 #[tauri::command]
+pub async fn prompt_suggestion(service: State<'_, Arc<WarRoomService>>, id: String) -> Result<Option<String>, String> {
+    blocking(&service, move |s| s.prompt_suggestion(SessionId(id))).await
+}
+
+#[tauri::command]
 pub async fn send_input(service: State<'_, Arc<WarRoomService>>, id: String, text: String) -> Result<(), String> {
     blocking(&service, move |s| s.send_input(SessionId(id), &text)).await
 }

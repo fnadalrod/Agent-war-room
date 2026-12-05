@@ -85,7 +85,9 @@ alwaysApply: false
   waits on you for on top (`PendingAsk`: approve/deny, the question form, or "answer it in its
   terminal", shared with the detail panel); with nothing to read yet, the preview. j/k and the desk
   menu's "preview" still open the preview. Under its header a line says what the session is about
-  (its first prompt) and "What you asked" unfolds the last prompt (a subagent: what it was sent to do). Opened
+  (its first prompt) and "What you asked" unfolds the last prompt (a subagent: what it was sent to do).
+  When Claude's screen shows a suggested next prompt (`useSuggestion`, `desktop-terminals.md`), the
+  foot offers it as a button that sends it, and the reply box shows it with Tab to take it. Opened
   from the preview, cards and queue rows (not while working), the desk menu and the `r` key.
 - Opening a finished session preview (after successful load) or its main answer marks it seen.
   It moves to the lobby with its detail/history intact. Background refreshes and subagent results

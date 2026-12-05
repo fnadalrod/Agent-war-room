@@ -39,6 +39,16 @@ the text, ~60 ms, then `sendText "\r"`. **Unverified live** (typing into the use
 their go-ahead). Anything else (Warp has no API to type into a pane) → error "use Go to".
 `TerminalHost::typable` → `SessionView.can_type` tells the front where replies can go.
 
+## Claude's suggested next prompt (suggestion.rs)
+
+Claude Code never writes its prompt suggestion to the transcript or a hook: it paints it on its empty
+input line as `❯` + no-break space + **SGR 2 (dim)** text; what you type is plain. So it is read off
+the screen where the app sees one: the app terminal (`PtyManager::screen`, a `vt100` parser fed by the
+pump) or tmux (`tmux::capture`, `capture-pane -p -e`, parsed by `rows_from_ansi`). Konsole and Warp
+expose no screen → none. `SessionInput::suggestion` → `prompt_suggestion` (only Claude, alive,
+`AwaitingInput`) → front `useSuggestion` polls every 2.5 s while the reader shows it. Seen on Claude
+Code 2.1 (December 2026); if its input line changes, `suggestion.rs` tests hold the real shape.
+
 ## Driving Claude's TUI in a raw PTY (tests)
 
 Without a terminal emulator the TUI's queries go unanswered and keys get lost. Answer DA1

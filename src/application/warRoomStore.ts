@@ -331,6 +331,15 @@ export class WarRoomStore {
     else this.openDetail(id);
   }
 
+  /** The prompt the agent suggests next, if its screen shows one (never an error: it is a hint). */
+  async promptSuggestion(id: string): Promise<string | null> {
+    try {
+      return await this.rooms.promptSuggestion(id);
+    } catch {
+      return null;
+    }
+  }
+
   /** From the reader to the full preview of what it was showing. */
   moreDetails() {
     const open = this.state.reading;

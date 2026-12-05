@@ -338,6 +338,8 @@ function initialRooms(): RoomView[] {
           status_label: STATUS.finished,
           title: "Review PR #42: diff viewer",
           last_reply: "## Review\n\n3 issues found, 1 blocking: the diff viewer drops the last hunk when the file has no trailing newline.",
+          // In tmux: the app reads Claude's suggested next prompt off the pane.
+          tmux_pane: "%7",
           worktree_path: "/code/pr-lens",
           status_since: minutes(14),
           usage: usage(7_300_000, 3.0),
@@ -603,6 +605,8 @@ export function createDemo(): { rooms: WarRoomGateway; integration: IntegrationG
         return autoApprove;
       },
       sendInput: done,
+      // The review in tmux suggests what Claude would: the step its answer offers next.
+      promptSuggestion: async (id) => (id === "g1g1g1g1-gpr-review" ? "fix the blocking one first" : null),
       launch: launched,
       resume: launched,
       detail: async (id): Promise<SessionDetail> => {

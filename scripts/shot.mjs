@@ -75,6 +75,11 @@ try {
   await page.locator(".reader-reply button").last().click();
   await page.locator(".detail").waitFor({ timeout: 2000 });
   await page.keyboard.press("Escape");
+  // A finished Claude session in tmux: its suggested next prompt above the reply box.
+  await page.getByText("Review PR #42: diff viewer").first().click();
+  await page.locator(".reader-suggestion").waitFor();
+  await shot("reader-suggestion");
+  await page.keyboard.press("Escape");
   // The top bar's filter menu (repos are picked in the sidebar).
   const toggle = page.locator(".filter-toggle");
   if (await toggle.count()) await toggle.click();

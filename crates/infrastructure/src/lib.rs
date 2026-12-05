@@ -15,5 +15,6 @@ pub mod locale;
 pub mod pty;
 pub mod skills;
 pub mod sqlite;
+pub mod suggestion;
 pub mod system;
 pub mod tools;

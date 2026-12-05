@@ -509,7 +509,10 @@
       "about": "About",
       "show_asked": "What you asked",
       "hide_asked": "Hide",
-      "asked": "You asked"
+      "asked": "You asked",
+      "suggested": "Suggested",
+      "send_suggestion": "Send what Claude suggests",
+      "suggestion_placeholder": "{suggestion} (Tab to take it)"
     }
   }
 }

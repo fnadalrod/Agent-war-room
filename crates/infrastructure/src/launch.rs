@@ -251,6 +251,17 @@ impl SessionInput for TerminalInput {
         }
         Err(PortError::Failed(locale::external_terminal_no_input().into()))
     }
+
+    /// Read off the screen: the app's own terminal or a tmux pane (Konsole and Warp do not show theirs).
+    fn suggestion(&self, host: &TerminalHost) -> Option<String> {
+        let rows = if let Some(pty) = &host.pty_id {
+            self.pty.screen(pty).ok()?
+        } else {
+            let pane = host.tmux_pane.as_deref()?;
+            crate::suggestion::rows_from_ansi(&tmux::capture(host.tmux_socket.as_deref(), pane).ok()?)
+        };
+        crate::suggestion::from_rows(&rows)
+    }
 }
 
 fn toml_string(s: &str) -> String {

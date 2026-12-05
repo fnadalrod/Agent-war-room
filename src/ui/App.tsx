@@ -16,6 +16,7 @@ import { WarRoomScene } from "./pixel/WarRoomScene";
 import { RoomPanel } from "./RoomPanel";
 import { PendingAsk } from "./PendingAsk";
 import { QuickInput } from "./QuickInput";
+import { useSuggestion } from "./useSuggestion";
 import { ShortcutHelp } from "./ShortcutHelp";
 import { Sidebar } from "./Sidebar";
 import { useShortcuts } from "./useShortcuts";
@@ -190,23 +191,7 @@ export function App({ store, language, onLanguageChange }: Props) {
           narrator={reader.narrator}
           brief={reader.brief}
           ask={reader.asks ? <PendingAsk session={reader.session} store={store} /> : null}
-          footer={
-            <>
-              {canReplyHere(reader) &&
-                (isWritable(reader.session) ? (
-                  <QuickInput session={reader.session} store={store} placeholder={copy.reader.replyPlaceholder} />
-                ) : (
-                  <span className="muted">{copy.reader.replyElsewhere}</span>
-                ))}
-              <span className="spacer" />
-              {reader.session.alive && (
-                <button className="primary" onClick={() => store.goTo(reader.session)}>
-                  <GoIcon size={14} /> {copy.detail.goToSession}
-                </button>
-              )}
-              <button onClick={() => store.moreDetails()}>{copy.reader.moreDetails}</button>
-            </>
-          }
+          footer={<ReaderFoot reader={reader} store={store} />}
           onLink={(url) => store.openExternal(url)}
           onClose={() => store.closeReader()}
         />
@@ -299,6 +284,41 @@ function readerContent(
     // What the subagent was sent to do.
     brief: sub.first_prompt ? { about: plainText(sub.first_prompt), asked: sub.first_prompt } : null,
   };
+}
+
+/** The reader's foot: Claude's suggested next prompt, a reply box, go to the session, more details. */
+function ReaderFoot({ reader, store }: { reader: { session: SessionView; subagent: boolean }; store: WarRoomStore }) {
+  const s = reader.session;
+  const replies = canReplyHere(reader);
+  const suggestion = useSuggestion(store, s, replies);
+  return (
+    <>
+      {suggestion && (
+        <button
+          className="reader-suggestion"
+          onClick={() => void store.send(s, suggestion)}
+          title={copy.reader.sendSuggestion}
+        >
+          <span className="reader-brief-label">{copy.reader.suggested}</span>
+          <span className="reader-suggestion-text">{suggestion}</span>
+          <span aria-hidden>↵</span>
+        </button>
+      )}
+      {replies &&
+        (isWritable(s) ? (
+          <QuickInput session={s} store={store} placeholder={copy.reader.replyPlaceholder} suggestion={suggestion} />
+        ) : (
+          <span className="muted">{copy.reader.replyElsewhere}</span>
+        ))}
+      <span className="spacer" />
+      {s.alive && (
+        <button className="primary" onClick={() => store.goTo(s)}>
+          <GoIcon size={14} /> {copy.detail.goToSession}
+        </button>
+      )}
+      <button onClick={() => store.moreDetails()}>{copy.reader.moreDetails}</button>
+    </>
+  );
 }
 
 /** A reply box in the reader, unless a dialog waits (typing would land in it) or it is a subagent's. */

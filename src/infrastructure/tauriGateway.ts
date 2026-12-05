@@ -38,6 +38,7 @@ export const tauriWarRoomGateway: WarRoomGateway = {
   autoApproveEnabled: () => invoke<boolean>("auto_approve_enabled"),
   setAutoApprove: (enabled) => invoke<boolean>("set_auto_approve", { enabled }),
   sendInput: (id, text) => invoke("send_input", { id, text }),
+  promptSuggestion: (id) => invoke("prompt_suggestion", { id }),
   launch: (provider, cwd, target, options) => invoke<Launched>("launch", { provider, cwd, target, options: options ?? null }),
   resume: (id, target, options) => invoke<Launched>("resume", { id, target, options: options ?? null }),
   detail: (id, fullHistory = false) => invoke<SessionDetail>("session_detail", { id, limit: 80, full: fullHistory }),

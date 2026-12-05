@@ -3,6 +3,7 @@
 
 use crate::locale;
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
+use std::num::NonZeroU16;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -44,6 +45,8 @@ struct PtySession {
     writer: Mutex<Box<dyn Write + Send>>,
     child: Mutex<Box<dyn Child + Send + Sync>>,
     scrollback: Mutex<Vec<u8>>,
+    /// The screen as a terminal would show it (to read what the agent paints, e.g. a suggestion).
+    screen: Mutex<vt100::Parser>,
 }
 
 pub struct PtyManager {
@@ -87,6 +90,7 @@ impl PtyManager {
             writer: Mutex::new(writer),
             child: Mutex::new(child),
             scrollback: Mutex::default(),
+            screen: Mutex::new(vt100::Parser::new(NonZeroU16::new(32).unwrap(), NonZeroU16::new(120).unwrap(), 0)),
         });
         self.sessions.lock().unwrap().insert(id.clone(), session.clone());
 
@@ -108,11 +112,30 @@ impl PtyManager {
     pub fn resize(&self, id: &str, cols: u16, rows: u16) -> Result<(), String> {
         let session = self.get(id)?;
         let size = PtySize { rows: rows.max(2), cols: cols.max(2), pixel_width: 0, pixel_height: 0 };
+        session.screen.lock().unwrap().screen_mut().set_size(NonZeroU16::new(size.rows).unwrap(), NonZeroU16::new(size.cols).unwrap());
         session.master.lock().unwrap().resize(size).map_err(|e| e.to_string())
     }
 
     pub fn snapshot(&self, id: &str) -> Result<Vec<u8>, String> {
         Ok(self.get(id)?.scrollback.lock().unwrap().clone())
+    }
+
+    /// The visible screen, row by row: each cell's character and whether it is dim.
+    pub fn screen(&self, id: &str) -> Result<Vec<Vec<crate::suggestion::Cell>>, String> {
+        let session = self.get(id)?;
+        let parser = session.screen.lock().unwrap();
+        let screen = parser.screen();
+        let (rows, cols) = screen.size();
+        let (rows, cols) = (rows.get(), cols.get());
+        Ok((0..rows)
+            .map(|row| {
+                (0..cols)
+                    .filter_map(|col| screen.cell(row, col))
+                    .filter(|cell| !cell.is_wide_continuation())
+                    .map(|cell| (cell.contents().chars().next().unwrap_or(' '), cell.dim()))
+                    .collect()
+            })
+            .collect())
     }
 
     pub fn list(&self) -> Vec<PtyInfo> {
@@ -151,6 +174,7 @@ fn pump(id: String, mut reader: Box<dyn Read + Send>, session: Arc<PtySession>, 
                         scrollback.drain(..excess);
                     }
                 }
+                session.screen.lock().unwrap().process(&chunk);
                 sink(PtyEvent::Output { id: id.clone(), data: chunk });
             }
         }
@@ -204,5 +228,24 @@ mod tests {
         assert!(!pty.list()[0].alive);
         pty.close(&id).unwrap();
         assert!(pty.list().is_empty());
+    }
+    #[test]
+    fn keeps_the_screen_to_read_a_dim_suggestion_off_it() {
+        let (pty, _) = manager();
+        let id = pty
+            .spawn(PtySpec {
+                program: "/bin/sh".into(),
+                // Claude Code's input line: the mark, a no-break space, the suggestion dim.
+                args: vec!["-c".into(), r"printf 'answer\n\342\235\257\302\240\033[2mrun it\033[0m\n'; sleep 2".into()],
+                cwd: "/tmp".into(),
+                label: "test".into(),
+                env: vec![],
+                env_remove: vec![],
+            })
+            .unwrap();
+        let suggestion = || crate::suggestion::from_rows(&pty.screen(&id).unwrap());
+        wait_until(|| suggestion().is_some());
+        assert_eq!(suggestion().as_deref(), Some("run it"));
+        pty.close(&id).unwrap();
     }
 }

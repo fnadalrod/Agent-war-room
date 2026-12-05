@@ -35,6 +35,8 @@ export interface WarRoomGateway {
   autoApproveEnabled(): Promise<boolean>;
   setAutoApprove(enabled: boolean): Promise<boolean>;
   sendInput(id: string, text: string): Promise<void>;
+  /** The prompt the agent suggests next, read off its screen (app terminal or tmux), if any. */
+  promptSuggestion(id: string): Promise<string | null>;
   /** `provider`: which agent to run (`claude`, `codex`…). */
   launch(provider: string, cwd: string, target: LaunchTarget, options?: LaunchOptions): Promise<Launched>;
   resume(id: string, target: LaunchTarget, options?: LaunchOptions): Promise<Launched>;

@@ -75,6 +75,7 @@ pub fn run() {
             commands::set_auto_approve,
             commands::set_auto_approve_policy,
             commands::send_input,
+            commands::prompt_suggestion,
             commands::launch,
             commands::resume,
             commands::pty_list,

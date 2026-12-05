@@ -359,6 +359,10 @@ pub trait AgentLauncher: Send + Sync {
 pub trait SessionInput: Send + Sync {
     /// `Err` if the session's terminal doesn't accept external input ("go to" only).
     fn send(&self, host: &awr_domain::TerminalHost, text: &str) -> PortResult<()>;
+    /// The prompt the agent suggests on its input line, where the app can see the screen.
+    fn suggestion(&self, _host: &awr_domain::TerminalHost) -> Option<String> {
+        None
+    }
 }
 
 /// Wires the hook bridge into the agent's configuration.

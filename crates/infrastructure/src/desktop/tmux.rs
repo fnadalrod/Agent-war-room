@@ -56,6 +56,11 @@ fn run(socket: Option<&str>, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim_end().to_owned())
 }
 
+/// The pane's visible screen with its colour and style escapes.
+pub fn capture(socket: Option<&str>, pane: &str) -> Result<String, String> {
+    run(socket, &["capture-pane", "-p", "-e", "-t", pane])
+}
+
 /// Types text into a pane as if typed, optionally pressing Enter.
 pub fn send_text(socket: Option<&str>, pane: &str, text: &str, submit: bool) -> Result<(), String> {
     run(socket, &["send-keys", "-t", pane, "-l", text])?;

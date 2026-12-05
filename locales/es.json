@@ -509,7 +509,10 @@
       "about": "De qué va",
       "show_asked": "Qué le pediste",
       "hide_asked": "Ocultar",
-      "asked": "Le pediste"
+      "asked": "Le pediste",
+      "suggested": "Sugerido",
+      "send_suggestion": "Enviar lo que sugiere Claude",
+      "suggestion_placeholder": "{suggestion} (Tab para usarlo)"
     }
   }
 }
