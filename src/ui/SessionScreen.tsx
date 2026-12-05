@@ -50,7 +50,7 @@ export function SessionScreen({ session: s, store, now, showProvider = false }: 
       data-archived={s.archived}
       data-stalled={stalled != null}
     >
-      <button className="card-body" onClick={() => store.openDetail(s.id)} title={copy.actions.openPreview}>
+      <button className="card-body" onClick={() => store.look(s.id)} title={copy.reader.open}>
         <div className="card-top">
           <span className="chip" data-attention={s.attention}>
             {copy.attention[s.attention]}

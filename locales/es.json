@@ -502,7 +502,15 @@
     "reader": {
       "reply_placeholder": "Respóndele desde aquí…",
       "reply_elsewhere": "Corre en una terminal en la que la war room no puede escribir.",
-      "go_reply": "Responder en su terminal"
+      "go_reply": "Responder en su terminal",
+      "more_details": "Más detalles",
+      "asks_you": "Te pregunta",
+      "asks_permission": "Pide permiso",
+      "open": "Ver qué dice",
+      "about": "De qué va",
+      "show_asked": "Qué le pediste",
+      "hide_asked": "Ocultar",
+      "asked": "Le pediste"
     }
   }
 }

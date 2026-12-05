@@ -18,14 +18,18 @@ type Props = {
   meta?: string;
   /** Who worked on it: they stand beside the answer as if telling it. */
   narrator?: { operator: OperatorView; provider: string; working: boolean } | null;
-  /** Under the answer: a reply box, or the way to the session's terminal. */
+  /** What the session is about, and what you asked it (behind a button). */
+  brief?: { about: string | null; asked: string | null } | null;
+  /** What it waits on you for (a permission, a question), above the answer. */
+  ask?: ReactNode;
+  /** Under the answer: a reply box, the way to the session's terminal, more details. */
   footer?: ReactNode;
   onLink: (url: string) => void;
   onClose: () => void;
 };
 
 /** An agent's answer at reading size, over the whole window. Esc or a click outside closes it. */
-export function AnswerReader({ heading, title, text, meta, narrator, footer, onLink, onClose }: Props) {
+export function AnswerReader({ heading, title, text, meta, narrator, brief, ask, footer, onLink, onClose }: Props) {
   // Focused on open, so arrows, PageDown and Space scroll the answer right away.
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => body.current?.focus(), []);
@@ -53,19 +57,47 @@ export function AnswerReader({ heading, title, text, meta, narrator, footer, onL
             {meta && <span className="reader-meta">{meta}</span>}
           </div>
           <span className="spacer" />
-          <CopyButton text={text} />
+          {text && <CopyButton text={text} />}
           <button className="icon" onClick={onClose} aria-label={copy.detail.closeShort} title={copy.detail.closeEsc}>
             <XIcon />
           </button>
         </header>
-        <div className="reader-body" ref={body} tabIndex={-1}>
-          <Markdown text={text} onLink={onLink} />
-        </div>
+        {brief && (brief.about || brief.asked) && <Brief {...brief} />}
+        {ask && <div className="reader-ask">{ask}</div>}
+        {text && (
+          <div className="reader-body" ref={body} tabIndex={-1}>
+            <Markdown text={text} onLink={onLink} />
+          </div>
+        )}
         {footer && <footer className="reader-reply">{footer}</footer>}
       </article>
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** What the session is about in a line, and what you asked it, unfolded on demand. */
+function Brief({ about, asked }: { about: string | null; asked: string | null }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="reader-brief" data-open={open}>
+      <div className="reader-brief-line">
+        <span className="reader-brief-label">{copy.reader.about}</span>
+        <span className="reader-brief-about">{about}</span>
+        {asked && (
+          <button className="linkish" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+            {open ? copy.reader.hideAsked : copy.reader.showAsked}
+          </button>
+        )}
+      </div>
+      {open && asked && (
+        <blockquote className="reader-asked">
+          <span className="reader-brief-label">{copy.reader.asked}</span>
+          <p>{asked}</p>
+        </blockquote>
+      )}
+    </section>
   );
 }
 

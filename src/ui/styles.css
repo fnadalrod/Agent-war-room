@@ -4068,6 +4068,73 @@ html[data-window="toasts"] body {
 }
 
 .reader-reply > .muted {
-  flex: 1;
   font-size: 12.5px;
+}
+
+.reader-ask {
+  padding: 14px 26px;
+}
+
+.reader-ask + .reader-body {
+  padding-top: 0;
+}
+
+.reader-ask > section {
+  margin: 0 0 4px;
+}
+
+.reader-reply .spacer {
+  flex: 1;
+}
+
+.reader-reply .quick-input ~ .spacer {
+  display: none;
+}
+
+.reader-brief {
+  padding: 10px 26px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.reader-brief-line {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.reader-brief-label {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.reader-brief-about {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.reader-brief .linkish {
+  flex: none;
+}
+
+.reader-asked {
+  margin: 10px 0 2px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  max-height: 30vh;
+  overflow: auto;
+}
+
+.reader-asked p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
 }

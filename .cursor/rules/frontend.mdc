@@ -79,7 +79,13 @@ alwaysApply: false
   then blinking — `talking`/`blink` in `sprites.ts`; behind a laptop, typing, while the session still
   works, and then the heading says "Last reply"; holding up a report once done; hidden under 900 px;
   none for subagent results), and the header carries repo · branch · agent. Its foot replies to a
-  live session: `QuickInput` when the app can type into it (`isWritable`), else a way to its terminal. Opened
+  live session: `QuickInput` when the app can type into it (`isWritable`), else a way to its terminal;
+  and "More details" (`store.moreDetails`) opens the full preview. **Clicking a session** (card,
+  queue row, agent in the war room, toast "See") calls `store.look`: the reader first, with what it
+  waits on you for on top (`PendingAsk`: approve/deny, the question form, or "answer it in its
+  terminal", shared with the detail panel); with nothing to read yet, the preview. j/k and the desk
+  menu's "preview" still open the preview. Under its header a line says what the session is about
+  (its first prompt) and "What you asked" unfolds the last prompt (a subagent: what it was sent to do). Opened
   from the preview, cards and queue rows (not while working), the desk menu and the `r` key.
 - Opening a finished session preview (after successful load) or its main answer marks it seen.
   It moves to the lobby with its detail/history intact. Background refreshes and subagent results

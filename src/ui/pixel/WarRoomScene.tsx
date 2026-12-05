@@ -243,7 +243,7 @@ export function WarRoomScene({ view, store, showArchived, room, showClosed, onRo
               const hit = found?.hit ?? null;
               if (!hit) store.closeDetail();
               else if (hit.agent) store.openSubagent(hit.session.id, hit.agent.id);
-              else store.openDetail(hit.session.id);
+              else store.look(hit.session.id);
             }}
             onDoubleClick={(e) => {
               const found = at(e);

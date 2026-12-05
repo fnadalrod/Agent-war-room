@@ -126,6 +126,11 @@ export function answersOnlyInTerminal(s: SessionView): boolean {
   return s.attention === "needs_you" && !s.awaiting_question && !s.can_approve && !s.archived;
 }
 
+/** It has something to tell you at reading size: an answer, or something it waits on you for. */
+export function hasSomethingToRead(s: SessionView): boolean {
+  return s.last_reply != null || s.awaiting_question || s.attention === "needs_you";
+}
+
 /** The app can type into it (its own terminal, tmux or Konsole). */
 export function isWritable(s: SessionView): boolean {
   return s.alive && (s.can_type || s.pty_id != null || s.tmux_pane != null);

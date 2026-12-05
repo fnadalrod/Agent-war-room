@@ -54,6 +54,18 @@ describe("WarRoomStore", () => {
     expect(store.snapshot().detail?.id).toBe("b2c3d4e5-harbor-pixie");
   });
 
+  it("a click reads what the session says first, with its details one step away", async () => {
+    const store = storeWith();
+    await store.start();
+    // Waits on a permission: the reader, which carries the ask.
+    store.look("a1b2c3d4-harbor-sync");
+    expect(store.snapshot().reading).toEqual({ id: "a1b2c3d4-harbor-sync", agent: null });
+    expect(store.snapshot().detail).toBeNull();
+    store.moreDetails();
+    expect(store.snapshot().reading).toBeNull();
+    expect(store.snapshot().detail?.id).toBe("a1b2c3d4-harbor-sync");
+  });
+
   it("loads the complete conversation only when requested", async () => {
     const demo = createDemo();
     const detail = vi.fn(demo.rooms.detail);

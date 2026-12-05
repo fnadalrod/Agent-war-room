@@ -66,10 +66,13 @@ try {
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   // A finished session's answer at reading size; Esc closes only the reader, then the panel.
+  // A click opens the reader; "More details" the panel.
   await page.getByText("Document the test bench").first().click();
-  await page.locator(".detail .read-answer").click();
+  await page.locator(".reader").waitFor();
   await shot("reader");
-  await page.keyboard.press("Escape");
+  await page.locator(".reader-brief button").click();
+  await shot("reader-asked");
+  await page.locator(".reader-reply button").last().click();
   await page.locator(".detail").waitFor({ timeout: 2000 });
   await page.keyboard.press("Escape");
   // The top bar's filter menu (repos are picked in the sidebar).

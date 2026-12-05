@@ -1,5 +1,6 @@
 import {
   type Filter,
+  hasSomethingToRead,
   type IntegrationStatus,
   NO_FILTER,
   type SessionChanges,
@@ -126,7 +127,7 @@ export class WarRoomStore {
       this.set({ view });
       this.refreshDetailIfChanged(view);
     });
-    const offOpen = await this.rooms.onOpenRequest((id, reply) => this.openDetail(id, { reply }));
+    const offOpen = await this.rooms.onOpenRequest((id, reply) => (reply ? this.openDetail(id, { reply }) : this.look(id)));
     await this.run(async () => {
       const [view, integrations, autoApprove] = await Promise.all([
         this.rooms.load(),
@@ -318,6 +319,25 @@ export class WarRoomStore {
 
   closeDetail() {
     this.set({ detail: null });
+  }
+
+  /**
+   * Clicking a session: what it has to say (its answer, its question, its permission) at reading
+   * size, details one click away. With nothing to read yet, its details.
+   */
+  look(id: string) {
+    const session = this.state.view?.rooms.flatMap((r) => r.sessions).find((s) => s.id === id);
+    if (session && hasSomethingToRead(session)) this.readAnswer(id);
+    else this.openDetail(id);
+  }
+
+  /** From the reader to the full preview of what it was showing. */
+  moreDetails() {
+    const open = this.state.reading;
+    if (!open) return;
+    this.set({ reading: null });
+    if (open.agent) this.openSubagent(open.id, open.agent);
+    else this.openDetail(open.id);
   }
 
   /** Opens a final answer at reading size (a subagent's result when `agent` is given). */

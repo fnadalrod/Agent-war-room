@@ -22,7 +22,7 @@ export function AttentionQueue({ view, store, now }: Props) {
         {waiting.map(({ room, s }) => (
           <li key={s.id} data-attention={s.attention} data-stalled={s.stalled_since != null}>
             <span className="dot" data-attention={s.attention} />
-            <button className="queue-main" onClick={() => store.openDetail(s.id)} title={copy.actions.openPreview}>
+            <button className="queue-main" onClick={() => store.look(s.id)} title={copy.reader.open}>
               <strong>{s.title ?? deskName(s)}</strong>
               <span className="muted">
                 {room}

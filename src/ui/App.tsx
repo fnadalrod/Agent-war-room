@@ -3,7 +3,7 @@ import type { WarRoomStore } from "../application/warRoomStore";
 import { agentName, deskName, money, type Place, PLACES, providerName, tokenCount, type WarRoomView } from "../domain/attention";
 import type { OperatorView } from "../domain/generated/OperatorView";
 import type { WarRoomState } from "../application/warRoomStore";
-import { applyFilter, countBy, isWritable, launchableAgents, mixesAgents, type SessionView } from "../domain/attention";
+import { answersOnlyInTerminal, applyFilter, countBy, isWritable, plainText, launchableAgents, mixesAgents, type SessionView } from "../domain/attention";
 import { copy } from "../domain/copy";
 import { AnswerReader } from "./AnswerReader";
 import { AttentionQueue } from "./AttentionQueue";
@@ -14,6 +14,7 @@ import { LaunchDialog } from "./LaunchDialog";
 import { IntegrationBar } from "./IntegrationBar";
 import { WarRoomScene } from "./pixel/WarRoomScene";
 import { RoomPanel } from "./RoomPanel";
+import { PendingAsk } from "./PendingAsk";
 import { QuickInput } from "./QuickInput";
 import { ShortcutHelp } from "./ShortcutHelp";
 import { Sidebar } from "./Sidebar";
@@ -187,19 +188,24 @@ export function App({ store, language, onLanguageChange }: Props) {
           text={reader.text}
           meta={reader.meta}
           narrator={reader.narrator}
+          brief={reader.brief}
+          ask={reader.asks ? <PendingAsk session={reader.session} store={store} /> : null}
           footer={
-            reader.session.alive && !reader.subagent ? (
-              isWritable(reader.session) ? (
-                <QuickInput session={reader.session} store={store} placeholder={copy.reader.replyPlaceholder} />
-              ) : (
-                <>
-                  <span className="muted">{copy.reader.replyElsewhere}</span>
-                  <button onClick={() => store.goTo(reader.session)}>
-                    <GoIcon size={14} /> {copy.reader.goReply}
-                  </button>
-                </>
-              )
-            ) : null
+            <>
+              {canReplyHere(reader) &&
+                (isWritable(reader.session) ? (
+                  <QuickInput session={reader.session} store={store} placeholder={copy.reader.replyPlaceholder} />
+                ) : (
+                  <>
+                    <span className="muted">{copy.reader.replyElsewhere}</span>
+                    <button onClick={() => store.goTo(reader.session)}>
+                      <GoIcon size={14} /> {copy.reader.goReply}
+                    </button>
+                  </>
+                ))}
+              <span className="spacer" />
+              <button onClick={() => store.moreDetails()}>{copy.reader.moreDetails}</button>
+            </>
           }
           onLink={(url) => store.openExternal(url)}
           onClose={() => store.closeReader()}
@@ -238,6 +244,10 @@ function readerContent(
   narrator: { operator: OperatorView; provider: string; working: boolean } | null;
   session: SessionView;
   subagent: boolean;
+  /** It waits on you: the permission or question goes above the answer. */
+  asks: boolean;
+  /** What the session is about, and the last thing you asked it. */
+  brief: { about: string | null; asked: string | null } | null;
 } | null {
   const open = state.reading;
   if (!open) return null;
@@ -249,19 +259,31 @@ function readerContent(
   const working = s.attention === "working";
   const narrator =
     s.operator && open.agent == null ? { operator: s.operator, provider: s.provider, working } : null;
-  if (open.agent == null)
-    return s.last_reply
-      ? {
-          // Still working: what it said last, not its final word.
-          heading: working ? copy.detail.lastReply : copy.detail.finalAnswer,
-          title: s.title ?? deskName(s),
-          text: s.last_reply,
-          meta,
-          narrator,
-          session: s,
-          subagent: false,
-        }
-      : null;
+  if (open.agent == null) {
+    const asks = s.awaiting_question || s.attention === "needs_you";
+    if (!s.last_reply && !asks) return null;
+    return {
+      // What it waits on you for comes first; still working, what it said last is not its final word.
+      heading: s.awaiting_question
+        ? copy.reader.asksYou
+        : asks
+          ? copy.reader.asksPermission
+          : working
+            ? copy.detail.lastReply
+            : copy.detail.finalAnswer,
+      title: s.title ?? deskName(s),
+      text: s.last_reply ?? "",
+      meta,
+      narrator,
+      session: s,
+      subagent: false,
+      asks,
+      brief: {
+        about: s.first_prompt ? plainText(s.first_prompt) : null,
+        asked: s.last_prompt ?? s.first_prompt,
+      },
+    };
+  }
   const sub = state.detail?.id === open.id && state.detail.agent?.id === open.agent ? state.detail.agent.data : null;
   if (!sub?.last_reply) return null;
   const agent = sub.agent ?? s.subagents.find((a) => a.id === open.agent);
@@ -273,5 +295,14 @@ function readerContent(
     narrator,
     session: s,
     subagent: true,
+    asks: false,
+    // What the subagent was sent to do.
+    brief: sub.first_prompt ? { about: plainText(sub.first_prompt), asked: sub.first_prompt } : null,
   };
+}
+
+/** A reply box in the reader, unless a dialog waits (typing would land in it) or it is a subagent's. */
+function canReplyHere(reader: { session: SessionView; subagent: boolean }): boolean {
+  const s = reader.session;
+  return s.alive && !reader.subagent && !s.can_approve && !s.can_answer_question && !answersOnlyInTerminal(s);
 }

@@ -188,6 +188,14 @@ export const copy = {
     replyPlaceholder: t("reader.reply_placeholder"),
     replyElsewhere: t("reader.reply_elsewhere"),
     goReply: t("reader.go_reply"),
+    moreDetails: t("reader.more_details"),
+    open: t("reader.open"),
+    about: t("reader.about"),
+    showAsked: t("reader.show_asked"),
+    hideAsked: t("reader.hide_asked"),
+    asked: t("reader.asked"),
+    asksYou: t("reader.asks_you"),
+    asksPermission: t("reader.asks_permission"),
   },
 
   /** The toasts window (a card per notice, over every other window). */

@@ -18,7 +18,6 @@ import {
   type SubagentPreview,
   type SubagentView,
   type TimelineEntryView,
-  answersOnlyInTerminal,
 } from "../domain/attention";
 import { copy } from "../domain/copy";
 import {
@@ -40,7 +39,7 @@ import { Markdown } from "./Markdown";
 import { ChangesSection, DiffView } from "./Changes";
 import { ContextBar } from "./ContextBar";
 import { QuickInput } from "./QuickInput";
-import { QuestionForm } from "./QuestionForm";
+import { PendingAsk } from "./PendingAsk";
 import { SkillTag } from "./SkillTag";
 import { since } from "./useStore";
 import { OperatorCard } from "./OperatorCard";
@@ -111,44 +110,7 @@ export function DetailPanel({ detail, fallback, store, now }: Props) {
       </header>
 
       <div className="detail-body">
-        {s.can_approve && (
-          <section className="approval-banner">
-            <strong>{s.status_label}</strong>
-            <div>
-              <button className="primary danger" onClick={() => store.approve(s)}>
-                <CheckIcon size={14} /> {copy.actions.approve}
-              </button>
-              <button onClick={() => store.deny(s)}>{copy.actions.deny}</button>
-            </div>
-            <span className="muted">{copy.detail.answerInTerminal}</span>
-          </section>
-        )}
-
-        {answersOnlyInTerminal(s) && (
-          <section className="approval-banner terminal-only">
-            <strong>{s.status_label}</strong>
-            <div>
-              <button className="primary" onClick={() => store.goTo(s)}>
-                <GoIcon size={14} /> {copy.detail.terminalOnly}
-              </button>
-            </div>
-            <span className="muted">{copy.detail.terminalOnlyWhy(s.provider)}</span>
-          </section>
-        )}
-
-        {s.awaiting_question && (
-          <section className="question-banner">
-            <strong>{s.status_label}</strong>
-            {s.can_answer_question ? (
-              <QuestionForm key={`${s.id}:${s.status_since}`} session={s} store={store} />
-            ) : (
-              <>
-                {s.pending_question && <p>{s.pending_question}</p>}
-                <span className="muted">{isWritable(s) ? copy.detail.questionInTerminal : copy.detail.openToAnswer}</span>
-              </>
-            )}
-          </section>
-        )}
+        <PendingAsk session={s} store={store} />
 
         {s.shared_files.length > 0 && <SharedFiles session={s} store={store} />}
 
