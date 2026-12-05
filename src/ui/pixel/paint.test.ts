@@ -29,3 +29,23 @@ it("keeps animated terminal lines inside the monitor with a one-pixel margin", (
     expect(line.x + line.w).toBeLessThanOrEqual(left + 13);
   }
 });
+
+it("turns the board's pages over time, and a click hits the line on show", async () => {
+  const { boardEntryAt, boardPage, boardRect, BOARD_PAGE_MS } = await import("./paint");
+  const asking = Array.from({ length: 14 }, (_, i) => aSession({ id: `s${i}`, attention: "needs_you", title: `Task ${i}` }));
+  const office = layoutOffice(aView([aRoom("repo", asking)]), 640, false);
+  const first = boardPage(office, 0);
+  expect(first.pages).toBeGreaterThan(1);
+  const second = boardPage(office, BOARD_PAGE_MS);
+  expect(second.page).toBe(1);
+  expect(second.lines[0].session.id).not.toBe(first.lines[0].session.id);
+  // Every session shows on some page.
+  const seen = new Set<string>();
+  for (let p = 0; p < first.pages; p++) for (const l of boardPage(office, p * BOARD_PAGE_MS).lines) seen.add(l.session.id);
+  expect(seen.size).toBe(14);
+  const board = boardRect(office);
+  const at = (now: number) => boardEntryAt(office, { x: board.x + 20, y: board.y + 13 + 2 }, now)?.session.id;
+  expect(at(0)).toBe(first.lines[0].session.id);
+  expect(at(BOARD_PAGE_MS)).toBe(second.lines[0].session.id);
+  expect(boardEntryAt(office, { x: board.x - 5, y: board.y + 15 }, 0)).toBeNull();
+});

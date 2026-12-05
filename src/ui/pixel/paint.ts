@@ -3,7 +3,7 @@ import type { AttentionView, SessionView, SubagentView } from "../../domain/atte
 import { contextLevel, contextRatio, deskName } from "../../domain/attention";
 import { copy } from "../../domain/copy";
 import { drawText, fit, HOURGLASS, textWidth, wrap } from "./font";
-import { type Desk, type Office, type Prop, type Rect, type Zone, TILE, WALL_ROWS, WAR_WALL_ROWS, feetOf, ringY } from "./office";
+import { type Desk, type Office, type Point, type Prop, type Rect, type Zone, TILE, WALL_ROWS, WAR_WALL_ROWS, feetOf, ringY } from "./office";
 import { type Actor, hash, subagentKey } from "./sim";
 import { body, drawSprite, lounging, palette, seated, waving } from "./sprites";
 
@@ -223,12 +223,12 @@ function wall(ctx: CanvasRenderingContext2D, office: Office, st: PaintState) {
 
   // The screen wall: one wide board with what waits for you (the header already has the counters),
   // flanked, where the wall is wide enough, by a radar of the room and a status rack.
-  const wing = office.width >= 380 ? Math.min(110, Math.floor(office.width * 0.17)) : 0;
-  const main = Math.min(400, Math.floor(office.width * (wing ? 0.5 : 0.62)));
-  const mainX = Math.max((office.door.x + 1) * TILE + 10, Math.floor((office.width - main) / 2));
-  const boardW = Math.min(main, office.width - mainX - 10);
+  const { wing } = wallLayout(office);
+  const board = boardRect(office);
+  const mainX = board.x;
+  const boardW = board.w;
   armor(ctx, mainX - 5, 7, boardW + 10, h - 15, 5, UI.metalEdge);
-  mainScreen(ctx, office, mainX, 11, boardW, h - 25, st);
+  mainScreen(ctx, office, board, st);
   if (wing) {
     // The entrance takes the left of the wall: the radar keeps clear of it.
     const leftWing = Math.min(wing, mainX - 14 - ((office.door.x + 1) * TILE + 6));
@@ -266,12 +266,55 @@ function screenFrame(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
   });
 }
 
+function wallLayout(office: Office) {
+  const wing = office.width >= 380 ? Math.min(110, Math.floor(office.width * 0.17)) : 0;
+  const main = Math.min(400, Math.floor(office.width * (wing ? 0.5 : 0.62)));
+  const mainX = Math.max((office.door.x + 1) * TILE + 10, Math.floor((office.width - main) / 2));
+  return { wing, mainX, boardW: Math.min(main, office.width - mainX - 10) };
+}
+
+/** The board's screen on the wall (office pixels). */
+export function boardRect(office: Office): Rect {
+  const { mainX, boardW } = wallLayout(office);
+  return { x: mainX, y: 11, w: boardW, h: WAR_WALL_ROWS * TILE - 25 };
+}
+
+/** How long each page of the board stays up when the list does not fit. */
+export const BOARD_PAGE_MS = 6000;
+const BOARD_TOP = 13;
+const BOARD_LINE = 7;
+
+export type BoardEntry = { session: SessionView; mark: string; color: string; text: string };
+
+/**
+ * The lines on show now: when the list does not fit, it turns pages every `BOARD_PAGE_MS` (the last
+ * row is the page footer). Paint and click both ask this, so a click hits the line it sees.
+ */
+export function boardPage(office: Office, now: number) {
+  const entries = boardEntries(office);
+  const rows = Math.max(1, Math.floor((boardRect(office).h - 14) / BOARD_LINE));
+  const perPage = entries.length > rows ? Math.max(1, rows - 1) : rows;
+  const pages = Math.max(1, Math.ceil(entries.length / perPage));
+  const page = Math.floor(now / BOARD_PAGE_MS) % pages;
+  const progress = (now % BOARD_PAGE_MS) / BOARD_PAGE_MS;
+  return { lines: entries.slice(page * perPage, (page + 1) * perPage), page, pages, progress };
+}
+
+/** The board line under `p` (office pixels), if any: click it to open its session. */
+export function boardEntryAt(office: Office, p: Point, now: number): BoardEntry | null {
+  const board = boardRect(office);
+  if (p.x < board.x || p.x >= board.x + board.w) return null;
+  const row = Math.floor((p.y - (board.y + BOARD_TOP - 1)) / BOARD_LINE);
+  if (p.y < board.y + BOARD_TOP - 1 || row < 0) return null;
+  return boardPage(office, now).lines[row] ?? null;
+}
+
 /** What the board lists: who needs you, then who looks stuck, then who finished. */
-export function boardEntries(office: Office): Array<{ mark: string; color: string; text: string }> {
+export function boardEntries(office: Office): BoardEntry[] {
   const sessions = office.zones.flatMap((z) => z.desks.map((d) => ({ s: d.session, repo: z.room.repo_name })))
     .filter(({ s }) => !s.archived && !s.muted);
   const line = (mark: string, color: string) => ({ s, repo }: { s: SessionView; repo: string }) =>
-    ({ mark, color, text: `${repo} · ${s.title ?? deskName(s)}`.toUpperCase() });
+    ({ session: s, mark, color, text: `${repo} · ${s.title ?? deskName(s)}`.toUpperCase() });
   return [
     ...sessions.filter(({ s }) => s.attention === "needs_you").map(line("!", COLOR.needs_you)),
     ...sessions.filter(({ s }) => stalled(s)).map(line(HOURGLASS, STALLED)),
@@ -279,29 +322,37 @@ export function boardEntries(office: Office): Array<{ mark: string; color: strin
   ];
 }
 
-function mainScreen(ctx: CanvasRenderingContext2D, office: Office, x: number, y: number, w: number, h: number, st: PaintState) {
+function mainScreen(ctx: CanvasRenderingContext2D, office: Office, board: Rect, st: PaintState) {
+  const { x, y, w, h } = board;
   screenFrame(ctx, x, y, w, h);
   drawText(ctx, copy.pixel.title, x + Math.floor((w - textWidth(copy.pixel.title)) / 2), y + 3, UI.cyanDim);
   rect(ctx, x + 4, y + 10, w - 8, 1, "#12324a");
-  const entries = boardEntries(office);
-  if (entries.length === 0) {
+  const { lines, page, pages, progress } = boardPage(office, st.now.getTime());
+  if (lines.length === 0) {
     const quiet = copy.pixel.allQuiet;
     drawText(ctx, quiet, x + Math.floor((w - textWidth(quiet)) / 2), y + Math.floor(h / 2) + 1, "#3b8aa0");
     return;
   }
-  const rows = Math.max(1, Math.floor((h - 14) / 7));
-  const shown = entries.length > rows ? entries.slice(0, rows - 1) : entries;
-  shown.forEach((e, i) => {
-    const ly = y + 13 + i * 7;
+  lines.forEach((e, i) => {
+    const ly = y + BOARD_TOP + i * BOARD_LINE;
     const urgent = e.mark === "!";
-    // What needs you pulses; the rest is steady.
+    const hovered = st.hovered === e.session.id;
+    // What needs you pulses; the rest is steady. The line under the cursor lights up: it opens.
     if (urgent) withAlpha(ctx, st.frame % 10 < 6 ? 0.22 : 0.08, () => rect(ctx, x + 2, ly - 1, w - 4, 7, COLOR.needs_you));
+    if (hovered) withAlpha(ctx, 0.25, () => rect(ctx, x + 2, ly - 1, w - 4, 7, UI.cyan));
     drawText(ctx, e.mark, x + 5, ly, e.color);
-    drawText(ctx, fit(e.text, w - 22), x + 17, ly, urgent ? "#fde2e2" : UI.text);
+    drawText(ctx, fit(e.text, w - 22), x + 17, ly, hovered ? "#ffffff" : urgent ? "#fde2e2" : UI.text);
   });
-  if (shown.length < entries.length) {
-    const more = `+${entries.length - shown.length}`;
-    drawText(ctx, more, x + 5, y + 13 + shown.length * 7, UI.cyanDim);
+  if (pages > 1) {
+    // The page footer: "2/3", a dot per page and how long until the next one.
+    const fy = y + h - 7;
+    drawText(ctx, `${page + 1}/${pages}`, x + 5, fy, UI.cyanDim);
+    const dots = Math.min(pages, 12);
+    const dx = x + w - 6 - dots * 4;
+    for (let i = 0; i < dots; i++) rect(ctx, dx + i * 4, fy + 2, 2, 2, i === page % dots ? UI.cyan : "#12324a");
+    const bar = Math.max(0, dx - (x + 24) - 6);
+    rect(ctx, x + 24, fy + 2, bar, 1, "#12324a");
+    rect(ctx, x + 24, fy + 2, Math.round(bar * progress), 1, UI.cyanDim);
   }
   withAlpha(ctx, 0.12, () => rect(ctx, x - 6, y + h + 2, w + 12, 3, UI.cyan));
 }

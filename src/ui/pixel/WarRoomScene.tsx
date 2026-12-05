@@ -19,7 +19,7 @@ import {
   fitViewport,
   zoneAtPoint,
 } from "./office";
-import { lobbyCount, paintOffice, subagentOf } from "./paint";
+import { boardEntryAt, lobbyCount, paintOffice, subagentOf } from "./paint";
 import { type Actor, goals, step } from "./sim";
 
 type Props = {
@@ -41,6 +41,9 @@ type SceneHit = { kind: "session"; hit: Hit } | { kind: "cabinet"; zone: Zone } 
 /** What is under a point: the doorway, a cabinet, a subagent, an agent wherever it walks, then a desk. */
 function sceneHit(office: Office, room: RoomName, actors: Map<string, Actor>, p: Point): SceneHit | null {
   if (doorwayAtPoint(office, room, p)) return { kind: "door" };
+  // A line of the screen wall's board: the session it names.
+  const line = room === "war" ? boardEntryAt(office, p, Date.now()) : null;
+  if (line) return { kind: "session", hit: { session: line.session, agent: null } };
   const zone = cabinetAtPoint(office, p);
   if (zone) return { kind: "cabinet", zone };
   const hit = hitTest(office, actors, p);

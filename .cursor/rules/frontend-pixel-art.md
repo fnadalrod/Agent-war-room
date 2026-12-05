@@ -79,8 +79,10 @@ console and the lobby next door. Classic and pixel views show the same state; th
   Claude orange, Codex white, Cursor charcoal, Antigravity blue; hair and skin from the session's crew
   operator (`hash("op:" + operator.id)`, so the same person comes back on every session), else `hash(id)`.
 - **`paint.ts`**: dark panel floor with a faint grid; the screen wall is one wide board listing what
-  waits for you in order (`boardEntries`: ! needs you pulsing, hourglass stuck, OK finished; repo · title, "+N"
-  when it overflows, ALL QUIET when empty) — no counters or clocks, the header already has them),
+  waits for you in order (`boardEntries`: ! needs you pulsing, hourglass stuck, OK finished; repo · title; when it
+  overflows it turns pages every `BOARD_PAGE_MS` with a "2/3" footer, dots and a countdown bar,
+  `boardPage` deciding by the clock so paint and click agree; a line is clickable, `boardEntryAt` →
+  its preview; ALL QUIET when empty) — no counters or clocks, the header already has them),
   flanked where the wall is wide enough by two wordless screens: a `radar` (a turning sweep, a blip
   per console in its agent's colour, lit as the sweep passes, blinking when it needs you) and a
   `statusRack` (a heartbeat that quickens with working agents, a bar per repo, a light per session).
