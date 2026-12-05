@@ -79,6 +79,10 @@ console and the lobby next door. Classic and pixel views show the same state; th
   (`sprites.test.ts` checks it). Never draw limbs as separate overlays. **The shirt is the agent**:
   Claude orange, Codex white, Cursor charcoal, Antigravity blue; hair and skin from the session's crew
   operator (`hash("op:" + operator.id)`, so the same person comes back on every session), else `hash(id)`.
+- **A repo's own room**: with one repo picked in the sidebar the scene gets `focus` (its id and
+  name): the screen wall's title is the repo in its colour (`repoAccent`), and the board drops the
+  repo from its lines (one zone on the floor). The lobby is drawn from the view without the repo
+  filter.
 - **`paint.ts`**: dark panel floor with a faint grid; the screen wall is one wide board listing what
   waits for you in order (`boardEntries`: ! needs you pulsing, hourglass stuck, OK finished; repo · title; when it
   overflows it turns pages every `BOARD_PAGE_MS` with a "2/3" footer, dots and a countdown bar,

@@ -3758,3 +3758,62 @@ html[data-window="toasts"] body {
   border-color: var(--accent);
   outline: none;
 }
+
+/* A repo that needs you calls from the sidebar: its row breathes red and its light blinks. */
+.side-repos .nav-item[data-attention="needs_you"] {
+  color: var(--text);
+  animation: repo-call 1.6s ease-in-out infinite;
+}
+
+.side-repos .nav-item[data-attention="needs_you"] .dot {
+  animation: repo-blink 0.8s steps(2, jump-none) infinite;
+  box-shadow: 0 0 8px var(--needs-you);
+}
+
+.side-repos .nav-item[data-attention="finished"] .dot {
+  box-shadow: 0 0 6px var(--finished);
+}
+
+@keyframes repo-call {
+  0%,
+  100% {
+    background: transparent;
+  }
+  50% {
+    background: color-mix(in srgb, var(--needs-you) 16%, transparent);
+  }
+}
+
+@keyframes repo-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-repos .nav-item[data-attention="needs_you"],
+  .side-repos .nav-item[data-attention="needs_you"] .dot {
+    animation: none;
+  }
+}
+
+.title-repo {
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border-strong);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.topbar-tools > button {
+  white-space: nowrap;
+}
+
+.topbar-title h1 {
+  display: flex;
+  align-items: baseline;
+}

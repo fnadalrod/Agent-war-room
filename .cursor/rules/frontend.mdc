@@ -37,7 +37,9 @@ alwaysApply: false
   shows tokens only (`usageLabel`).
 - Frame (mission control look): `Sidebar` on the left — brand, places (`Place`: classic, war, lobby,
   closed; one preference `awr.place`, migrated from the old `awr.view`/`awr.pixelRoom`), repos as
-  navigation (a repo is a repo filter; "All repos" clears it), and at the foot the crew, auto-approve,
+  rooms (a click shows only that repo — its list, or its own war room with its name and colour on the
+  screen wall, `focus`; clicking it again or "All repos" goes back to the overview; the lobby stays
+  everyone's; a repo that needs you breathes red and its light blinks), and at the foot the crew, auto-approve,
   the archived switch, agents, settings and help. Below 1100 px it is an icon rail. Popovers from it
   open to its right, bottom-aligned. The top bar is one row: the place's title, instrument readouts
   (needs you / finished / working / today's cost; always the whole room, never filtered), then

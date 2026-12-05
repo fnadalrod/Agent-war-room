@@ -25,7 +25,8 @@ const menuCount = (f: Filter) => f.skills.length + f.sources.length + f.models.l
 export function FilterMenu({ view, shown, filter, store }: Props) {
   const { skills, models, efforts } = filterOptions(view);
   const [open, setOpen] = useState(false);
-  const active = isFiltering(filter);
+  // Repos are rooms (picked in the sidebar): only the other filters earn the "n of m" summary.
+  const active = isFiltering({ ...filter, repos: [] });
   const modelsWorthIt = models.length > 1 || efforts.length > 1 || filter.models.length > 0 || filter.efforts.length > 0;
   const hasMenu = modelsWorthIt || skills.length > 0;
   const n = menuCount(filter);

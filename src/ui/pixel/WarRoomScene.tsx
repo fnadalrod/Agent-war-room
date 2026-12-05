@@ -30,6 +30,8 @@ type Props = {
   showClosed: boolean;
   /** Walking through the doorway changes the room. */
   onRoom: (room: RoomName) => void;
+  /** A repo's own war room (its name and colour on the screen wall); null for the overview. */
+  focus: { repoId: string; name: string } | null;
   selectedId: string | null;
   selectedAgent: string | null;
   /** Show a repo's sessions in the classic view (from its cabinet of closed ones). */
@@ -73,7 +75,7 @@ function hitTest(office: Office, actors: Map<string, Actor>, p: Point): Hit | nu
 }
 
 /** The office in pixel art. Click: preview; double click: go to the session. */
-export function WarRoomScene({ view, store, showArchived, room, showClosed, onRoom, selectedId, selectedAgent, onShowRepo }: Props) {
+export function WarRoomScene({ view, store, showArchived, room, showClosed, onRoom, focus, selectedId, selectedAgent, onShowRepo }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -101,9 +103,10 @@ export function WarRoomScene({ view, store, showArchived, room, showClosed, onRo
   const band = office.bands[room];
   // A crowd too tall even at the smallest scale scrolls instead of shrinking to an unreadable stamp.
   const fitted = fitViewport(office.width * scale, band.h * TILE * scale, available.width, scrolls ? Infinity : available.height);
-  const live = useRef({ office, scale, band, selectedId, selectedAgent, hovered: null as Hit | null, cabinet: null as string | null, door: false });
+  const live = useRef({ office, scale, band, focus, selectedId, selectedAgent, hovered: null as Hit | null, cabinet: null as string | null, door: false });
   live.current = {
     office,
+    focus,
     scale,
     band,
     selectedId,
@@ -145,7 +148,7 @@ export function WarRoomScene({ view, store, showArchived, room, showClosed, onRo
       const c = canvas.current;
       const ctx = c?.getContext("2d");
       if (!c || !ctx) return;
-      const { office, scale, band, selectedId, selectedAgent, hovered, cabinet, door } = live.current;
+      const { office, scale, band, focus, selectedId, selectedAgent, hovered, cabinet, door } = live.current;
       // Agents already there when the room opens are in place; later ones come through the door.
       // A new width (or a lobby pushed down by a new shelf of desks) moves everything: re-seat
       // everyone rather than have them all walk.
@@ -172,6 +175,7 @@ export function WarRoomScene({ view, store, showArchived, room, showClosed, onRo
         hoveredAgent: hovered?.agent?.id ?? null,
         hoveredCabinet: cabinet,
         hoveredDoor: door,
+        focus,
         actors: actors.current,
         litAt: litAt.current,
       });

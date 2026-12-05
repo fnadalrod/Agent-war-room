@@ -40,6 +40,11 @@ export function App({ store, language, onLanguageChange }: Props) {
   useShortcuts(store, { view, showArchived, onHelp: toggleHelp });
   const reader = fullView ? readerContent(state, fullView) : null;
   const title = { classic: copy.topbar.classic, war: copy.pixel.warRoom, lobby: copy.pixel.lobby, closed: copy.pixel.closed }[place];
+  // One repo picked in the sidebar: its own room (the classic list, or its own war room).
+  const focusRoom = state.filter.repos.length === 1 ? fullView?.rooms.find((r) => r.repo_id === state.filter.repos[0]) : undefined;
+  const focus = focusRoom ? { repoId: focusRoom.repo_id, name: focusRoom.repo_name } : null;
+  // The lobby is everyone's: only the other filters apply there.
+  const sceneView = place === "lobby" && fullView ? applyFilter(fullView, { ...state.filter, repos: [] }) : view;
 
   return (
     <div className="app" data-view={mode} data-terminal={state.terminal != null} data-detail={state.detail != null}>
@@ -59,7 +64,10 @@ export function App({ store, language, onLanguageChange }: Props) {
       <div className="main">
         <header className="topbar">
           <div className="topbar-title">
-            <h1>{title}</h1>
+            <h1>
+              {title}
+              {focus && place !== "lobby" && <span className="title-repo">{focus.name}</span>}
+            </h1>
           </div>
 
           {fullView && (
@@ -109,14 +117,15 @@ export function App({ store, language, onLanguageChange }: Props) {
 
           {view && mode === "classic" && <AttentionQueue view={view} store={store} now={now} />}
 
-          {view && mode === "pixel" && (
+          {sceneView && mode === "pixel" && (
             <WarRoomScene
-              view={view}
+              view={sceneView}
               store={store}
               showArchived={showArchived}
               room={place === "lobby" ? "lobby" : "war"}
               showClosed={place === "closed"}
               onRoom={setPlace}
+              focus={place === "lobby" ? null : focus}
               selectedId={state.detail?.id ?? null}
               selectedAgent={state.detail?.agent?.id ?? null}
               onShowRepo={(repoId) => {

@@ -35,6 +35,11 @@ const UI = {
 /** Each repo's tier gets its own accent. */
 const TIERS = ["#22d3ee", "#a78bfa", "#34d399", "#f472b6", "#60a5fa", "#fbbf24"];
 
+/** A repo's own colour: its consoles' pads, its sign and, in its own room, the screen wall. */
+export function repoAccent(repoId: string): string {
+  return TIERS[hash(repoId) % TIERS.length];
+}
+
 export type PaintState = {
   frame: number;
   /** Screen pixels per art pixel (the canvas transform), for text finer than the art. */
@@ -48,6 +53,8 @@ export type PaintState = {
   hoveredCabinet: string | null;
   /** The doorway between the rooms is under the cursor. */
   hoveredDoor: boolean;
+  /** A repo's own war room: the screen wall carries its name and colour. Null for the overview. */
+  focus?: { repoId: string; name: string } | null;
   actors: Map<string, Actor>;
   /**
    * The frame each session's console lit up at, kept by the scene across frames: a console
@@ -107,7 +114,7 @@ export function paintOffice(ctx: CanvasRenderingContext2D, office: Office, st: P
   arenaFloor(ctx, office, st);
   for (const cell of office.dark) pad(ctx, cell, null, false, false, false);
   for (const zone of office.zones) {
-    const accent = TIERS[hash(zone.room.repo_id) % TIERS.length];
+    const accent = repoAccent(zone.room.repo_id);
     // One continuous platform per run: the pads of a repo's neighbouring consoles join.
     for (const cells of zone.segments) {
       cells.forEach((cell, i) => {
@@ -128,7 +135,7 @@ export function paintOffice(ctx: CanvasRenderingContext2D, office: Office, st: P
     }
   }
   for (const zone of office.zones) {
-    const accent = TIERS[hash(zone.room.repo_id) % TIERS.length];
+    const accent = repoAccent(zone.room.repo_id);
     for (const spare of zone.spares) drawables.push({ y: spare.y + 8 + TILE - 2, draw: () => spareConsole(ctx, spare, accent, st.frame) });
     if (zone.cabinet) drawables.push({ y: zone.cabinet.y * TILE + TILE - 1, draw: () => cabinet(ctx, zone, st) });
   }
@@ -313,8 +320,10 @@ export function boardEntryAt(office: Office, p: Point, now: number): BoardEntry 
 export function boardEntries(office: Office): BoardEntry[] {
   const sessions = office.zones.flatMap((z) => z.desks.map((d) => ({ s: d.session, repo: z.room.repo_name })))
     .filter(({ s }) => !s.archived && !s.muted);
+  // In a repo's own room (one repo on the floor) the repo goes without saying.
+  const one = office.zones.length === 1;
   const line = (mark: string, color: string) => ({ s, repo }: { s: SessionView; repo: string }) =>
-    ({ session: s, mark, color, text: `${repo} · ${s.title ?? deskName(s)}`.toUpperCase() });
+    ({ session: s, mark, color, text: (one ? s.title ?? deskName(s) : `${repo} · ${s.title ?? deskName(s)}`).toUpperCase() });
   return [
     ...sessions.filter(({ s }) => s.attention === "needs_you").map(line("!", COLOR.needs_you)),
     ...sessions.filter(({ s }) => stalled(s)).map(line(HOURGLASS, STALLED)),
@@ -325,8 +334,10 @@ export function boardEntries(office: Office): BoardEntry[] {
 function mainScreen(ctx: CanvasRenderingContext2D, office: Office, board: Rect, st: PaintState) {
   const { x, y, w, h } = board;
   screenFrame(ctx, x, y, w, h);
-  drawText(ctx, copy.pixel.title, x + Math.floor((w - textWidth(copy.pixel.title)) / 2), y + 3, UI.cyanDim);
-  rect(ctx, x + 4, y + 10, w - 8, 1, "#12324a");
+  const accent = st.focus ? repoAccent(st.focus.repoId) : UI.cyan;
+  const title = st.focus ? fit(st.focus.name, w - 12) : copy.pixel.title;
+  drawText(ctx, title, x + Math.floor((w - textWidth(title)) / 2), y + 3, st.focus ? accent : UI.cyanDim);
+  rect(ctx, x + 4, y + 10, w - 8, 1, st.focus ? accent : "#12324a");
   const { lines, page, pages, progress } = boardPage(office, st.now.getTime());
   if (lines.length === 0) {
     const quiet = copy.pixel.allQuiet;
@@ -354,12 +365,12 @@ function mainScreen(ctx: CanvasRenderingContext2D, office: Office, board: Rect, 
     rect(ctx, x + 24, fy + 2, bar, 1, "#12324a");
     rect(ctx, x + 24, fy + 2, Math.round(bar * progress), 1, UI.cyanDim);
   }
-  withAlpha(ctx, 0.12, () => rect(ctx, x - 6, y + h + 2, w + 12, 3, UI.cyan));
+  withAlpha(ctx, 0.12, () => rect(ctx, x - 6, y + h + 2, w + 12, 3, accent));
 }
 
 /** Every desk on the floor, with its repo's colour (for the side screens). */
 function floorDesks(office: Office) {
-  return office.zones.flatMap((z) => z.desks.map((d) => ({ d, accent: TIERS[hash(z.room.repo_id) % TIERS.length] })));
+  return office.zones.flatMap((z) => z.desks.map((d) => ({ d, accent: repoAccent(z.room.repo_id) })));
 }
 
 const signal = (s: SessionView) => (stalled(s) ? STALLED : COLOR[s.attention]);
@@ -435,7 +446,7 @@ function statusRack(ctx: CanvasRenderingContext2D, office: Office, x: number, y:
   const barsH = lightsTop - barsTop - 3;
   const barW = Math.max(2, Math.min(8, Math.floor((w - 8) / Math.max(1, zones.length)) - 2));
   zones.slice(0, Math.floor((w - 6) / (barW + 2))).forEach((z, i) => {
-    const accent = TIERS[hash(z.room.repo_id) % TIERS.length];
+    const accent = repoAccent(z.room.repo_id);
     const busy = z.desks.filter((d) => d.session.attention === "working").length;
     const flicker = busy ? Math.floor(rand(i * 13 + Math.floor(frame / 3)) * 3) : 0;
     const bh = Math.max(2, Math.min(barsH, Math.round((z.desks.length / most) * (barsH - 2)) + flicker));
@@ -557,7 +568,7 @@ function arenaFloor(ctx: CanvasRenderingContext2D, office: Office, st: PaintStat
   }
   // Under each repo's run of consoles, a glow in its colour: the group reads before the names do.
   for (const zone of office.zones) {
-    const accent = TIERS[hash(zone.room.repo_id) % TIERS.length];
+    const accent = repoAccent(zone.room.repo_id);
     for (const cells of zone.segments) {
       cells.forEach((c, i) => {
         const x0 = i ? c.x : c.x - 3;
@@ -616,7 +627,7 @@ function sign(ctx: CanvasRenderingContext2D, office: Office, zone: Zone, scale: 
   if (!run?.length) return;
   const left = run[0].x;
   const right = run[run.length - 1].x + run[run.length - 1].w;
-  const accent = TIERS[hash(zone.room.repo_id) % TIERS.length];
+  const accent = repoAccent(zone.room.repo_id);
   const px = nameDot(scale);
   const urgent = zone.desks.some((d) => d.session.attention === "needs_you" && !d.session.muted && !d.session.archived);
   const color = urgent ? COLOR.needs_you : accent;

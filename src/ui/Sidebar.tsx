@@ -70,8 +70,13 @@ export function Sidebar({ view, state, store, place, onPlace, showArchived, onSh
               label={r.name}
               count={r.live}
               attention={r.attention}
-              active={picked.includes(r.id)}
-              onClick={() => store.toggleRepoFilter(r.id)}
+              active={picked.length === 1 && picked[0] === r.id}
+              onClick={() => {
+                // A repo is a room of its own: its list, or its own war room (the lobby is everyone's).
+                if (picked.length === 1 && picked[0] === r.id) store.setFilter({ ...state.filter, repos: [] });
+                else store.showOnlyRepo(r.id);
+                if (place === "lobby" || place === "closed") onPlace("war");
+              }}
             />
           ))}
         </nav>
