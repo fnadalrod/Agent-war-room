@@ -153,6 +153,26 @@ export const copy = {
     english: t("settings.english"),
     spanish: t("settings.spanish"),
     languageHint: t("settings.language_hint"),
+    notices: t("settings.notices"),
+    noticeToasts: t("settings.notice_toasts"),
+    noticeSystem: t("settings.notice_system"),
+    noticeOff: t("settings.notice_off"),
+    noticeSeconds: t("settings.notice_seconds"),
+    seconds: (n: number) => t("settings.seconds", { n }),
+    untilClosed: t("settings.until_closed"),
+    test: t("settings.test"),
+    noticeHint: t("settings.notice_hint"),
+  },
+
+  /** The toasts window (a card per notice, over every other window). */
+  toast: {
+    go: t("toast.go"),
+    view: t("toast.view"),
+    approve: t("toast.approve"),
+    close: t("toast.close"),
+    needsYou: t("toast.needs_you"),
+    finished: t("toast.finished"),
+    stuck: t("toast.stuck"),
   },
 
   actions: {

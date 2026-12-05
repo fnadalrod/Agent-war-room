@@ -15,6 +15,8 @@ use awr_application::ports::{FocusOutcome, FocusTarget, PortResult, WindowNaviga
 use std::process::Stdio;
 
 #[cfg(target_os = "linux")]
+pub use kwin::Kwin;
+#[cfg(target_os = "linux")]
 use kwin::Kwin as WindowRaiser;
 #[cfg(target_os = "macos")]
 use macos::AppActivator as WindowRaiser;

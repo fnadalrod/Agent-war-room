@@ -3,6 +3,7 @@
 mod adapters;
 mod commands;
 mod locale;
+mod toasts;
 mod tray;
 
 use awr_application::ports::IntegrationInstaller;
@@ -89,6 +90,11 @@ pub fn run() {
             commands::uninstall_integration,
             commands::autostart_enabled,
             commands::set_autostart,
+            commands::set_notice_style,
+            commands::toasts_ready,
+            commands::toasts_layout,
+            commands::toast_action,
+            commands::test_toast,
         ])
         .setup(|app| {
             compose(app.handle())?;
@@ -124,6 +130,10 @@ fn compose(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let codex_home = codex_home(&home);
     // Events and the crew share one file.
     let store = Arc::new(SqliteEventStore::open(&data_dir.join("events.db"))?);
+    // Notices go to our own toasts, the desktop's notifications or nowhere (the front sets which).
+    let style = Arc::new(std::sync::RwLock::new(toasts::NoticeStyle::default()));
+    let toast_window = Arc::new(toasts::ToastWindow::new(app.clone()));
+    app.manage(toasts::Toasts { style: style.clone(), window: toast_window.clone(), actions: notice_actions.clone() });
 
     let service = Arc::new(WarRoomService::new(Ports {
         agents: vec![
@@ -153,7 +163,11 @@ fn compose(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         crew: store,
         clock: Arc::new(SystemClock),
         probe: Arc::new(ProcProbe),
-        notifier: Arc::new(adapters::DesktopNotifier::new(notice_actions)),
+        notifier: Arc::new(toasts::RoutedNotifier {
+            style,
+            toasts: toast_window,
+            system: adapters::DesktopNotifier::new(notice_actions),
+        }),
         publisher: Arc::new(adapters::TauriPublisher::new(app.clone(), tray)),
         navigator: Arc::new(DesktopNavigator::detect()),
         launcher: Arc::new(DesktopLauncher::new(pty.clone(), warp_tab_configs)),

@@ -3572,3 +3572,189 @@ input:focus-visible {
 .launch-grid {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
+
+.settings-popover {
+  width: 320px;
+}
+
+.settings-popover hr {
+  width: 100%;
+  margin: 2px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.settings-popover > button {
+  justify-self: start;
+}
+
+/* =====================================================================================
+ * The toasts window (`?window=toasts`): transparent, a column of cards in the screen's corner.
+ * ===================================================================================== */
+html[data-window="toasts"],
+html[data-window="toasts"] body {
+  min-height: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.toast-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px;
+}
+
+.toast-card {
+  --k: var(--finished);
+  position: relative;
+  display: grid;
+  gap: 6px;
+  overflow: hidden;
+  padding: 11px 12px 12px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #101a2a, #0a111d);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.55);
+  animation: toast-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.toast-card[data-kind="needs_you"] {
+  --k: var(--needs-you);
+}
+
+.toast-card[data-kind="stuck"] {
+  --k: #f59e0b;
+}
+
+.toast-card::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--k);
+  box-shadow: 0 0 12px var(--k);
+  content: "";
+}
+
+.toast-card[data-kind="needs_you"]::before {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.toast-card header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.toast-kind {
+  color: var(--k);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.toast-agent {
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--agent, var(--muted)) 60%, transparent);
+  border-radius: 999px;
+  color: var(--agent, var(--muted));
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.toast-repo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.toast-close {
+  width: 22px;
+  height: 22px;
+  margin: -4px -4px 0 0;
+}
+
+.toast-title {
+  overflow: hidden;
+  font-size: 13.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.toast-body {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.toast-card footer {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.toast-card footer button {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.toast-timer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--k);
+  transform-origin: left;
+  animation: toast-timer linear forwards;
+  opacity: 0.8;
+}
+
+.toast-card[data-paused="true"] .toast-timer {
+  animation-play-state: paused;
+}
+
+@keyframes toast-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+.popover select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.popover select:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}

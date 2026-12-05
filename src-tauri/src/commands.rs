@@ -275,3 +275,51 @@ pub async fn session_changes(service: State<'_, Arc<WarRoomService>>, id: String
 pub async fn commit_diff(service: State<'_, Arc<WarRoomService>>, id: String, hash: String) -> Result<String, String> {
     blocking(&service, move |s| s.commit_diff(SessionId(id), &hash)).await
 }
+
+// Notices and the app's own toasts (`toasts.rs`).
+
+type ToastState<'a> = State<'a, crate::toasts::Toasts>;
+
+/// How notices reach the user: `toasts`, `system` or `off` (the front keeps the choice).
+#[tauri::command]
+pub fn set_notice_style(toasts: ToastState<'_>, style: crate::toasts::NoticeStyle) {
+    *toasts.style.write().unwrap_or_else(|p| p.into_inner()) = style;
+}
+
+/// The toasts page listens now: returns what queued up while it loaded.
+#[tauri::command]
+pub fn toasts_ready(toasts: ToastState<'_>) -> Vec<crate::toasts::Toast> {
+    toasts.window.ready()
+}
+
+/// The toasts page's height in logical pixels (0 hides the window).
+#[tauri::command]
+pub async fn toasts_layout(toasts: ToastState<'_>, height: f64) -> Result<(), String> {
+    toasts.window.layout(height).map_err(|e| e.to_string())
+}
+
+/// A toast button: `open` (the preview), `focus` (its window) or `approve`.
+#[tauri::command]
+pub fn toast_action(toasts: ToastState<'_>, session: String, action: String) -> Result<(), String> {
+    toasts.act(session, &action)
+}
+
+/// A sample toast, from the settings, to see how they look and where they show.
+#[tauri::command]
+pub fn test_toast(toasts: ToastState<'_>) {
+    toasts.window.show(&awr_application::ports::Notice {
+        session: SessionId(String::new()),
+        attention: awr_domain::Attention::Finished,
+        title: locale::toast_test_title().into(),
+        body: locale::toast_test_body().into(),
+        approvable: false,
+        provider: ProviderKind::Claude,
+        repo_id: String::new(),
+        repo_name: copy_app_name().into(),
+        stalled: false,
+    });
+}
+
+fn copy_app_name() -> &'static str {
+    awr_i18n::t("ui.app_name")
+}

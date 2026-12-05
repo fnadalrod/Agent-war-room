@@ -127,8 +127,12 @@ impl HookInstaller {
 impl IntegrationInstaller for HookInstaller {
     fn status(&self) -> PortResult<IntegrationStatus> {
         let settings = self.read_settings()?;
-        let hooked_events: Vec<String> =
-            self.spec.event_names().filter(|event| event_has_ours(&settings, self.spec, event)).map(str::to_owned).collect();
+        let hooked_events: Vec<String> = self
+            .spec
+            .event_names()
+            .filter(|event| event_has_ours(&settings, self.spec, event))
+            .map(str::to_owned)
+            .collect();
         Ok(IntegrationStatus {
             provider: format!("{:?}", self.spec.provider).to_lowercase(),
             agent_found: self.settings_path.parent().is_some_and(Path::is_dir),
@@ -170,7 +174,11 @@ fn add_hooks(settings: &mut Map<String, Value>, spec: &HookSpec, command: &str) 
                 .iter()
                 .map(|(event, timeout)| {
                     let hook = entry(*timeout, &format!("{command} {event}"));
-                    let list = if event.ends_with("ToolUse") { json!([{ "matcher": "", "hooks": [hook] }]) } else { json!([hook]) };
+                    let list = if event.ends_with("ToolUse") {
+                        json!([{ "matcher": "", "hooks": [hook] }])
+                    } else {
+                        json!([hook])
+                    };
                     (event.to_string(), list)
                 })
                 .collect();
@@ -256,7 +264,8 @@ fn is_ours(hook: &Value) -> bool {
 fn is_executable_binary(path: &Path) -> bool {
     use std::io::Read;
     let mut magic = [0u8; 4];
-    fs::File::open(path).and_then(|mut f| f.read_exact(&mut magic)).is_ok() && EXECUTABLE_MAGIC.iter().any(|m| magic.starts_with(m))
+    fs::File::open(path).and_then(|mut f| f.read_exact(&mut magic)).is_ok()
+        && EXECUTABLE_MAGIC.iter().any(|m| magic.starts_with(m))
 }
 
 #[cfg(target_os = "macos")]
@@ -382,7 +391,12 @@ mod tests {
 
     fn installer_for(spec: &'static HookSpec, initial: Option<Value>) -> (tempfile::TempDir, HookInstaller) {
         let (dir, base) = setup(initial);
-        let installer = HookInstaller::new(spec, base.settings_path.clone(), base.bridge_source.clone(), base.bridge_target.clone());
+        let installer = HookInstaller::new(
+            spec,
+            base.settings_path.clone(),
+            base.bridge_source.clone(),
+            base.bridge_target.clone(),
+        );
         (dir, installer)
     }
 
@@ -417,15 +431,17 @@ mod tests {
             launchable: false,
             events: &[("PostToolUse", 5), ("Stop", 5)],
         };
-        let mine = json!({ "lint": { "PostToolUse": [{ "matcher": "run_command", "hooks": [{ "command": "./lint.sh" }] }] } });
+        let mine =
+            json!({ "lint": { "PostToolUse": [{ "matcher": "run_command", "hooks": [{ "command": "./lint.sh" }] }] } });
         let (_dir, installer) = installer_for(&NAMED, Some(mine.clone()));
         let status = installer.install().unwrap();
         assert!(status.installed && !status.launchable);
         let block = &read(&installer)["agent-war-room"];
-        assert!(block["PostToolUse"][0]["hooks"][0]["command"].as_str().unwrap().ends_with("warroom-hook\" PostToolUse"));
+        assert!(
+            block["PostToolUse"][0]["hooks"][0]["command"].as_str().unwrap().ends_with("warroom-hook\" PostToolUse")
+        );
         assert!(block["Stop"][0]["command"].as_str().unwrap().ends_with(" Stop"), "flat for non-tool events");
         installer.uninstall().unwrap();
         assert_eq!(read(&installer), mine);
     }
-
 }

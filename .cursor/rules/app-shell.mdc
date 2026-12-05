@@ -26,7 +26,17 @@ both or neither.
 
 - Tray: lamp colored by aggregate attention (generated RGBA, no assets), tooltip with counters, menu
   "next / open / quit".
-- Notifications (`adapters.rs::DesktopNotifier`, `notify-rust`): one per session (stable id replaces
+- Notices go through `toasts.rs::RoutedNotifier`, by the style the front sends (`set_notice_style`;
+  kept in localStorage `awr.notices` with the toast duration): `toasts` (default), `system` or `off`.
+- Toasts (`toasts.rs`): our own frameless, transparent, always-on-top, non-focusable window
+  (`toasts`, the same page with `?window=toasts` → `src/toasts.tsx`), made on the first notice and
+  remade if closed. Notices queue until the page calls `toasts_ready`; the page sizes the window to
+  its cards (`toasts_layout`, 0 hides it) and Rust puts it in the bottom right of the work area of the
+  screen under the pointer. Wayland ignores that position: on KDE `Kwin::pin_to_corner` places it by
+  its caption and keeps it above. Buttons send `toast_action` (open/focus/approve) into the same
+  channel as notification buttons; `test_toast` shows a sample from the settings. The `toasts`
+  window is in `capabilities/default.json`.
+- System notifications (`adapters.rs::DesktopNotifier`, `notify-rust`): one per session (stable id replaces
   the previous), NeedsYou = critical + no timeout. Buttons: View, Go to, Approve (if approvable),
   Reply. Freedesktop has **no inline reply** (notify-rust says so): "Reply" opens the preview
   with the message box focused.

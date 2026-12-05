@@ -62,6 +62,10 @@ alwaysApply: false
   lists every operator with portrait, rank, XP and their session (click → its preview) or since when
   they are free. Every `SessionView` the core builds carries `operator` (the room *and* the preview's
   `session_detail`). The demo makes one per session (`demoOperator`).
+- Toasts window: `src/toasts.tsx` (entry, picked in `main.tsx` by `?window=toasts`; sample cards in
+  a browser) → `ToastStack` (newest on top, one card per session, `MAX_TOASTS`, a countdown bar that
+  pauses on hover; Approve / Go to / View). Types and rules in `domain/toasts.ts`, preferences in
+  `infrastructure/noticePreference.ts`, chosen in `SettingsMenu`. See `app-shell.mdc`.
 - Links in agent Markdown never navigate the app window (`Markdown.tsx` → `openExternal`, http(s) only).
 - The detail panel is the one place for a session's depth: task, last reply, usage, changes (on
   demand), skills, subagents (clickable → subagent view, Esc goes back), recent timeline with the

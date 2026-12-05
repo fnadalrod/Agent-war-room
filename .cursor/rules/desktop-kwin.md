@@ -29,3 +29,6 @@ Konsole too), so the caption decides:
 - `kwin_live` (ignored) activates the window running the test — ask the user first.
 - KWin's `print()` does not reach the journal: to inspect what a script sees, make it `callDBus` a
   non-existent name and watch with `dbus-monitor --session "interface='org.awr.Diag'"`.
+- `pin_to_corner` (a second script, `agent-war-room-corner`) places the app's toasts window by its
+  exact caption in the bottom right of the active screen's work area, keep-above and out of the
+  taskbar, switcher and pager; both scripts share `run_script`.

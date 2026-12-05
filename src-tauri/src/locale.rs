@@ -56,3 +56,12 @@ pub fn notice_reply() -> &'static str {
 pub fn only_http_links() -> &'static str {
     t("shell.error.only_http_links")
 }
+
+// Toasts.
+
+pub fn toast_test_title() -> &'static str {
+    t("shell.toast.test_title")
+}
+pub fn toast_test_body() -> &'static str {
+    t("shell.toast.test_body")
+}

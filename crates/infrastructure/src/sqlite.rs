@@ -90,7 +90,10 @@ impl CrewStore for SqliteEventStore {
         self.conn
             .lock()
             .unwrap()
-            .execute("INSERT INTO crew (id, body) VALUES (0, ?1) ON CONFLICT(id) DO UPDATE SET body = ?1", params![body])
+            .execute(
+                "INSERT INTO crew (id, body) VALUES (0, ?1) ON CONFLICT(id) DO UPDATE SET body = ?1",
+                params![body],
+            )
             .map(drop)
             .map_err(fail)
     }

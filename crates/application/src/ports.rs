@@ -110,6 +110,12 @@ pub struct Notice {
     pub body: String,
     /// Can be approved from the notice itself.
     pub approvable: bool,
+    /// The agent behind it and where it works, for notices that show them (the app's own toasts).
+    pub provider: ProviderKind,
+    pub repo_id: String,
+    pub repo_name: String,
+    /// Stuck: no word from a working session for a while.
+    pub stalled: bool,
 }
 
 pub trait Notifier: Send + Sync {

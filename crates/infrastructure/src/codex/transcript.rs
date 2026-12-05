@@ -368,7 +368,9 @@ fn absorb_item(facts: &mut Facts, entry: &Value) {
         Some("UserMessage") => facts.last_prompt = message_text(&item).or(facts.last_prompt.take()),
         Some("AgentMessage") => facts.last_reply = message_text(&item).or(facts.last_reply.take()),
         Some("FileChange") => {
-            facts.edited_files.extend(item.get("changes").and_then(Value::as_object).into_iter().flatten().map(|(p, _)| p.clone()));
+            facts
+                .edited_files
+                .extend(item.get("changes").and_then(Value::as_object).into_iter().flatten().map(|(p, _)| p.clone()));
             if let Some(label) = action_label(&item) {
                 facts.last_action = Some(label);
             }

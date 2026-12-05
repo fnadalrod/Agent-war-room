@@ -29,34 +29,65 @@ impl Kwin {
         if pids.is_empty() {
             return Err(locale::no_candidate_processes().into());
         }
-        if let Some(dir) = self.script_path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        }
-        std::fs::write(&self.script_path, script(pids, hints)).map_err(|e| e.to_string())?;
-
-        let path = self.script_path.to_string_lossy();
-        let _ =
-            busctl(&["call", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "unloadScript", "s", SCRIPT_NAME]);
-        let loaded = busctl(&[
-            "call",
-            "org.kde.KWin",
-            "/Scripting",
-            "org.kde.kwin.Scripting",
-            "loadScript",
-            "ss",
-            &path,
-            SCRIPT_NAME,
-        ])?;
-        // Reply: `i <id>`.
-        let id: i64 = loaded
-            .split_whitespace()
-            .nth(1)
-            .and_then(|n| n.parse().ok())
-            .filter(|id| *id >= 0)
-            .ok_or_else(|| locale::kwin_script_not_loaded(&loaded))?;
-        busctl(&["call", "org.kde.KWin", &format!("/Scripting/Script{id}"), "org.kde.kwin.Script", "run"])?;
-        Ok(())
+        run_script(&self.script_path, SCRIPT_NAME, &script(pids, hints))
     }
+
+    /// Puts the window with this exact caption in the bottom right corner of the active screen's work
+    /// area, above every other window and out of the taskbar and switcher. On Wayland a window can't
+    /// place itself: the compositor has to.
+    pub fn pin_to_corner(&self, caption: &str, width: u32, height: u32, margin: u32) -> Result<(), String> {
+        let path = self.script_path.with_file_name("kwin-corner.js");
+        run_script(&path, CORNER_SCRIPT_NAME, &corner_script(caption, width, height, margin))
+    }
+}
+
+const CORNER_SCRIPT_NAME: &str = "agent-war-room-corner";
+
+fn run_script(file: &std::path::Path, name: &str, source: &str) -> Result<(), String> {
+    if let Some(dir) = file.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(file, source).map_err(|e| e.to_string())?;
+
+    let path = file.to_string_lossy();
+    let _ = busctl(&["call", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "unloadScript", "s", name]);
+    let loaded =
+        busctl(&["call", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "loadScript", "ss", &path, name])?;
+    // Reply: `i <id>`.
+    let id: i64 = loaded
+        .split_whitespace()
+        .nth(1)
+        .and_then(|n| n.parse().ok())
+        .filter(|id| *id >= 0)
+        .ok_or_else(|| locale::kwin_script_not_loaded(&loaded))?;
+    busctl(&["call", "org.kde.KWin", &format!("/Scripting/Script{id}"), "org.kde.kwin.Script", "run"])?;
+    Ok(())
+}
+
+fn corner_script(caption: &str, width: u32, height: u32, margin: u32) -> String {
+    format!(
+        r#"(function () {{
+    const caption = {caption};
+    const windows = workspace.windowList ? workspace.windowList() : workspace.clientList();
+    const area = workspace.clientArea(KWin.PlacementArea, workspace.activeScreen, workspace.currentDesktop);
+    for (const w of windows) {{
+        if (String(w.caption || "") !== caption) continue;
+        w.keepAbove = true;
+        w.skipTaskbar = true;
+        w.skipSwitcher = true;
+        w.skipPager = true;
+        w.onAllDesktops = true;
+        w.frameGeometry = {{
+            x: area.x + area.width - {width} - {margin},
+            y: area.y + area.height - {height} - {margin},
+            width: {width},
+            height: {height},
+        }};
+    }}
+}})();
+"#,
+        caption = serde_json::to_string(caption).unwrap_or_else(|_| "\"\"".into()),
+    )
 }
 
 fn script(pids: &[u32], hints: &[String]) -> String {
@@ -115,6 +146,14 @@ fn busctl(args: &[&str]) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn corner_script_quotes_the_caption_and_sizes_the_window() {
+        let js = corner_script("awr \"toasts\"", 380, 200, 16);
+        assert!(js.contains(r#"const caption = "awr \"toasts\"";"#));
+        assert!(js.contains("area.width - 380 - 16"));
+        assert!(js.contains("height: 200"));
+    }
 
     #[test]
     fn script_embeds_pids_and_lowercased_hints_as_json() {

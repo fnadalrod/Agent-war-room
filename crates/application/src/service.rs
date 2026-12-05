@@ -638,6 +638,10 @@ impl WarRoomService {
             title: locale::stalled_title(&place_of(session)),
             body: locale::stalled_body(silent_ms / 60_000, doing.as_deref()),
             approvable: false,
+            provider: session.provider,
+            repo_id: session.workspace.repo.0.clone(),
+            repo_name: session.workspace.repo_name.clone(),
+            stalled: true,
         })
     }
 
@@ -771,7 +775,17 @@ impl WarRoomService {
         let body =
             summary.title.or(summary.last_reply.map(|r| truncate(&r, 140))).unwrap_or_else(|| fallback.to_string());
         let approvable = change.to == Attention::NeedsYou && self.approvals().contains_key(&change.session);
-        Some(Notice { session: change.session.clone(), attention: change.to, title, body, approvable })
+        Some(Notice {
+            session: change.session.clone(),
+            attention: change.to,
+            title,
+            body,
+            approvable,
+            provider: session.provider,
+            repo_id: session.workspace.repo.0.clone(),
+            repo_name: session.workspace.repo_name.clone(),
+            stalled: false,
+        })
     }
 
     fn crew(&self) -> MutexGuard<'_, Crew> {

@@ -74,6 +74,10 @@
     },
     "error": {
       "only_http_links": "only http(s) links are opened"
+    },
+    "toast": {
+      "test_title": "Ada Moreno · Agent War Room",
+      "test_body": "This is how a finished turn or a question will look. Go to opens its window; View, its preview."
     }
   },
   "bridge": {
@@ -160,7 +164,16 @@
       "language": "Language",
       "english": "English",
       "spanish": "Español",
-      "language_hint": "Used by the app and agents opened from it."
+      "language_hint": "Used by the app and agents opened from it.",
+      "notices": "Notices",
+      "notice_toasts": "App toasts",
+      "notice_system": "System notifications",
+      "notice_off": "Off",
+      "notice_seconds": "They fade after",
+      "seconds": "{n} s",
+      "until_closed": "Until closed",
+      "test": "Try one",
+      "notice_hint": "Toasts show in a corner of the screen, above everything, even with the app minimised."
     },
     "actions": {
       "approve": "Approve",
@@ -458,6 +471,15 @@
       "cancel": "Cancel",
       "here": "New session here…",
       "more": "More options…"
+    },
+    "toast": {
+      "go": "Go to",
+      "view": "View",
+      "approve": "Approve",
+      "close": "Close",
+      "needs_you": "Needs you",
+      "finished": "Finished",
+      "stuck": "Stuck?"
     }
   }
 }

@@ -60,13 +60,11 @@ pub fn translate(dialect: &Dialect, payload: &Value) -> PortResult<Option<Transl
             SessionEventKind::PromptSubmitted
         }
         "PreToolUse" => match tool {
-            Some(t) if dialect.question_tools.contains(&t.as_str()) => {
-                SessionEventKind::AwaitingYou {
-                    reason: WaitReason::Question,
-                    tool: Some(t),
-                    detail: question_detail(payload.get("tool_input")),
-                }
-            }
+            Some(t) if dialect.question_tools.contains(&t.as_str()) => SessionEventKind::AwaitingYou {
+                reason: WaitReason::Question,
+                tool: Some(t),
+                detail: question_detail(payload.get("tool_input")),
+            },
             Some(t) => {
                 if Some(t.as_str()) == dialect.skill_tool
                     && let Some(name) = payload.pointer("/tool_input/skill").and_then(Value::as_str)
@@ -205,11 +203,7 @@ fn question_detail(input: Option<&Value>) -> Option<String> {
         })
         .collect::<Vec<_>>()
         .join("\n\n");
-    Some(if text.chars().count() <= 500 {
-        text
-    } else {
-        format!("{}…", text.chars().take(499).collect::<String>())
-    })
+    Some(if text.chars().count() <= 500 { text } else { format!("{}…", text.chars().take(499).collect::<String>()) })
 }
 
 /// Claude's `Notification`: recent versions send `notification_type`; older ones only the message.

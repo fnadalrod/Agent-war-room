@@ -70,9 +70,10 @@ mod endpoint {
     /// Creates the pipe. Fails if another app instance already holds it.
     pub async fn bind(path: &Path) -> io::Result<Listener> {
         let name = awr_wire::pipe_name(path);
-        let next = ServerOptions::new().first_pipe_instance(true).create(&name).map_err(|e| {
-            if e.kind() == io::ErrorKind::PermissionDenied { super::in_use() } else { e }
-        })?;
+        let next = ServerOptions::new()
+            .first_pipe_instance(true)
+            .create(&name)
+            .map_err(|e| if e.kind() == io::ErrorKind::PermissionDenied { super::in_use() } else { e })?;
         Ok(Listener { name, next })
     }
 

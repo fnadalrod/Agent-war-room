@@ -76,11 +76,8 @@ impl TranscriptReader for AntigravityTranscriptReader {
 
     fn recent(&self, transcript_path: &str, limit: usize) -> Vec<TimelineItem> {
         let path = Path::new(transcript_path);
-        let steps = if limit == usize::MAX {
-            head_lines(path, u64::MAX)
-        } else {
-            tail_lines(path, TIMELINE_TAIL_BYTES)
-        };
+        let steps =
+            if limit == usize::MAX { head_lines(path, u64::MAX) } else { tail_lines(path, TIMELINE_TAIL_BYTES) };
         let Ok(steps) = steps else { return Vec::new() };
         let items: Vec<TimelineItem> = steps.iter().flat_map(items).collect();
         let skip = items.len().saturating_sub(limit);
@@ -225,7 +222,12 @@ mod live {
         let reader = AntigravityTranscriptReader::new();
         let s = reader.read(&path, &[]).expect("readable transcript");
         let chars = |t: Option<String>| t.map(|t| t.chars().count()).unwrap_or(0);
-        println!("first prompt {} · last prompt {} · last reply {} chars", chars(s.first_prompt), chars(s.last_prompt), chars(s.last_reply));
+        println!(
+            "first prompt {} · last prompt {} · last reply {} chars",
+            chars(s.first_prompt),
+            chars(s.last_prompt),
+            chars(s.last_reply)
+        );
         println!("last action: {} chars", chars(s.last_action));
         println!("timeline items: {}", reader.recent(&path, 50).len());
         println!("touched files: {}", reader.touched_files(&path).len());

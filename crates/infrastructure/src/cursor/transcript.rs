@@ -268,7 +268,12 @@ mod live {
         let reader = CursorTranscriptReader::new();
         let s = reader.read(&path, &[]).expect("readable transcript");
         let chars = |t: Option<String>| t.map(|t| t.chars().count()).unwrap_or(0);
-        println!("first prompt {} · last prompt {} · last reply {} chars", chars(s.first_prompt), chars(s.last_prompt), chars(s.last_reply));
+        println!(
+            "first prompt {} · last prompt {} · last reply {} chars",
+            chars(s.first_prompt),
+            chars(s.last_prompt),
+            chars(s.last_reply)
+        );
         println!("last action: {} chars", chars(s.last_action));
         println!("timeline items: {}", reader.recent(&path, 50).len());
         println!("touched files: {}", reader.touched_files(&path).len());

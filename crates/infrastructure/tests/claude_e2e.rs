@@ -188,7 +188,12 @@ fn a_real_question_is_answered_from_the_war_room() {
         || room.session().is_some_and(|s| s.can_answer_question && !s.questions.is_empty()),
         &diag,
     );
-    wait_for("Claude's own dialog at the same time", Duration::from_secs(10), || screen().contains("Enter to select"), &diag);
+    wait_for(
+        "Claude's own dialog at the same time",
+        Duration::from_secs(10),
+        || screen().contains("Enter to select"),
+        &diag,
+    );
     let session = room.session().unwrap();
     let prompt = session.questions[0].question.clone();
     assert!(session.questions[0].options.iter().any(|option| option.label == "SQLite"));
@@ -215,7 +220,8 @@ fn a_real_question_answered_in_the_terminal_leaves_the_war_room() {
     let room = Room::start();
     let dir = room.dir();
     let tmux_socket = dir.join("t.sock");
-    let prompt = "Use AskUserQuestion exactly once to ask Which database should we use? with the options SQLite and PostgreSQL.";
+    let prompt =
+        "Use AskUserQuestion exactly once to ask Which database should we use? with the options SQLite and PostgreSQL.";
     let args: Vec<String> = claude_args(&room, Some(prompt)).into_iter().map(|a| format!("'{a}'")).collect();
     let command = format!("XDG_RUNTIME_DIR={} claude {}", room.runtime.display(), args.join(" "));
     tmux(&tmux_socket, &["new-session", "-d", "-x", "160", "-y", "40", "-c", dir.to_str().unwrap(), &command]);
@@ -239,7 +245,12 @@ fn a_real_question_answered_in_the_terminal_leaves_the_war_room() {
         || room.session().is_some_and(|s| s.can_answer_question),
         &diag,
     );
-    wait_for("Claude's own dialog at the same time", Duration::from_secs(10), || screen().contains("Enter to select"), &diag);
+    wait_for(
+        "Claude's own dialog at the same time",
+        Duration::from_secs(10),
+        || screen().contains("Enter to select"),
+        &diag,
+    );
 
     // The first option is selected: answering in the terminal kills the waiting hook.
     tmux(&tmux_socket, &["send-keys", "Enter"]);

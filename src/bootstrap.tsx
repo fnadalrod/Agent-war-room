@@ -6,6 +6,7 @@ import { WarRoomStore } from "./application/warRoomStore";
 import { createDemo } from "./infrastructure/demoGateway";
 import { localFilterStorage } from "./infrastructure/localFilterStorage";
 import { selectLanguage } from "./infrastructure/languagePreference";
+import { syncNoticeStyle } from "./infrastructure/noticePreference";
 import { tauriIntegrationGateway, tauriTerminalGateway, tauriWarRoomGateway } from "./infrastructure/tauriGateway";
 import { language } from "./domain/i18n";
 import { App } from "./ui/App";
@@ -16,6 +17,7 @@ const store = demo
   ? new WarRoomStore(demo.rooms, demo.integration, demo.terminals, localFilterStorage)
   : new WarRoomStore(tauriWarRoomGateway, tauriIntegrationGateway, tauriTerminalGateway, localFilterStorage);
 void store.start();
+void syncNoticeStyle().catch(() => undefined);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

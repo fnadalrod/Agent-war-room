@@ -9,5 +9,6 @@ import "./ui/styles.css";
 
 void initialLanguage().then((locale) => {
   document.documentElement.lang = setLanguage(locale);
-  return import("./bootstrap");
+  // The same page serves the toasts window (src-tauri `toasts.rs`).
+  return new URLSearchParams(location.search).get("window") === "toasts" ? import("./toasts") : import("./bootstrap");
 });

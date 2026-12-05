@@ -162,11 +162,8 @@ impl TranscriptReader for ClaudeTranscriptReader {
 
     fn recent(&self, transcript_path: &str, limit: usize) -> Vec<TimelineItem> {
         let path = Path::new(transcript_path);
-        let lines = if limit == usize::MAX {
-            head_lines(path, u64::MAX)
-        } else {
-            tail_lines(path, TIMELINE_TAIL_BYTES)
-        };
+        let lines =
+            if limit == usize::MAX { head_lines(path, u64::MAX) } else { tail_lines(path, TIMELINE_TAIL_BYTES) };
         let Ok(lines) = lines else {
             return Vec::new();
         };
@@ -212,12 +209,9 @@ impl TranscriptReader for ClaudeTranscriptReader {
             .flat_map(|e| timeline_items(e, true))
             .find(|i| i.kind == TimelineKind::Prompt)
             .map(|i| i.text);
-        let lines = if limit == usize::MAX {
-            head_lines(&path, u64::MAX)
-        } else {
-            tail_lines(&path, TIMELINE_TAIL_BYTES)
-        }
-        .ok()?;
+        let lines =
+            if limit == usize::MAX { head_lines(&path, u64::MAX) } else { tail_lines(&path, TIMELINE_TAIL_BYTES) }
+                .ok()?;
         let mut timeline: Vec<TimelineItem> = lines.iter().flat_map(|e| timeline_items(e, true)).collect();
         let last_reply = timeline.iter().rev().find(|i| i.kind == TimelineKind::Reply).map(|i| i.text.clone());
         let skip = timeline.len().saturating_sub(limit);

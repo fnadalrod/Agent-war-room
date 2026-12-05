@@ -14,6 +14,7 @@ import type {
   SubagentPreview,
   WarRoomView,
 } from "../domain/attention";
+import type { Toast } from "../domain/toasts";
 
 /** Must match the event names in src-tauri (`adapters.rs`, `lib.rs`). */
 const VIEW_EVENT = "warroom://view";
@@ -73,4 +74,16 @@ export const tauriIntegrationGateway: IntegrationGateway = {
   uninstall: (provider) => invoke<IntegrationStatus>("uninstall_integration", { provider }),
   autostart: () => invoke<boolean>("autostart_enabled"),
   setAutostart: (enabled) => invoke<boolean>("set_autostart", { enabled }),
+};
+
+/** Must match `TOAST_EVENT` in `src-tauri/src/toasts.rs`. */
+const TOAST_EVENT = "warroom://toast";
+
+/** The toasts window's side of `toasts.rs`. */
+export const tauriToastGateway = {
+  onToast: (listener: (toast: Toast) => void) => listen<Toast>(TOAST_EVENT, (e) => listener(e.payload)),
+  /** Call once listening: returns what queued up while the page loaded. */
+  ready: () => invoke<Toast[]>("toasts_ready"),
+  layout: (height: number) => invoke("toasts_layout", { height }),
+  act: (session: string, action: "open" | "focus" | "approve") => invoke("toast_action", { session, action }),
 };
