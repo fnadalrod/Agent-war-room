@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { copy } from "../domain/copy";
 import { rankOf } from "../domain/crew";
@@ -18,12 +18,14 @@ type Props = {
   meta?: string;
   /** Who worked on it: they stand beside the answer as if telling it. */
   narrator?: { operator: OperatorView; provider: string; working: boolean } | null;
+  /** Under the answer: a reply box, or the way to the session's terminal. */
+  footer?: ReactNode;
   onLink: (url: string) => void;
   onClose: () => void;
 };
 
 /** An agent's answer at reading size, over the whole window. Esc or a click outside closes it. */
-export function AnswerReader({ heading, title, text, meta, narrator, onLink, onClose }: Props) {
+export function AnswerReader({ heading, title, text, meta, narrator, footer, onLink, onClose }: Props) {
   // Focused on open, so arrows, PageDown and Space scroll the answer right away.
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => body.current?.focus(), []);
@@ -59,6 +61,7 @@ export function AnswerReader({ heading, title, text, meta, narrator, onLink, onC
         <div className="reader-body" ref={body} tabIndex={-1}>
           <Markdown text={text} onLink={onLink} />
         </div>
+        {footer && <footer className="reader-reply">{footer}</footer>}
       </article>
       </div>
     </div>,

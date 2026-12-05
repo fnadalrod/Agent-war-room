@@ -498,6 +498,11 @@
       "kind_other": "Todo lo demás",
       "keep_risky": "Preguntar siempre los comandos peligrosos",
       "keep_risky_hint": "Borrados, git push o reescribir historia, sudo, tuberías a una shell, despliegues, publicar, borrar tablas…"
+    },
+    "reader": {
+      "reply_placeholder": "Respóndele desde aquí…",
+      "reply_elsewhere": "Corre en una terminal en la que la war room no puede escribir.",
+      "go_reply": "Responder en su terminal"
     }
   }
 }

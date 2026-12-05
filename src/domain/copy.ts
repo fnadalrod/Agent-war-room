@@ -183,6 +183,13 @@ export const copy = {
     keepRiskyHint: t("auto_approve.keep_risky_hint"),
   },
 
+  /** The answer reader's reply row. */
+  reader: {
+    replyPlaceholder: t("reader.reply_placeholder"),
+    replyElsewhere: t("reader.reply_elsewhere"),
+    goReply: t("reader.go_reply"),
+  },
+
   /** The toasts window (a card per notice, over every other window). */
   toast: {
     go: t("toast.go"),

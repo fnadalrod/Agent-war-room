@@ -3,7 +3,7 @@ import type { WarRoomStore } from "../application/warRoomStore";
 import { agentName, deskName, money, type Place, PLACES, providerName, tokenCount, type WarRoomView } from "../domain/attention";
 import type { OperatorView } from "../domain/generated/OperatorView";
 import type { WarRoomState } from "../application/warRoomStore";
-import { applyFilter, countBy, launchableAgents, mixesAgents } from "../domain/attention";
+import { applyFilter, countBy, isWritable, launchableAgents, mixesAgents, type SessionView } from "../domain/attention";
 import { copy } from "../domain/copy";
 import { AnswerReader } from "./AnswerReader";
 import { AttentionQueue } from "./AttentionQueue";
@@ -14,6 +14,7 @@ import { LaunchDialog } from "./LaunchDialog";
 import { IntegrationBar } from "./IntegrationBar";
 import { WarRoomScene } from "./pixel/WarRoomScene";
 import { RoomPanel } from "./RoomPanel";
+import { QuickInput } from "./QuickInput";
 import { ShortcutHelp } from "./ShortcutHelp";
 import { Sidebar } from "./Sidebar";
 import { useShortcuts } from "./useShortcuts";
@@ -186,6 +187,20 @@ export function App({ store, language, onLanguageChange }: Props) {
           text={reader.text}
           meta={reader.meta}
           narrator={reader.narrator}
+          footer={
+            reader.session.alive && !reader.subagent ? (
+              isWritable(reader.session) ? (
+                <QuickInput session={reader.session} store={store} placeholder={copy.reader.replyPlaceholder} />
+              ) : (
+                <>
+                  <span className="muted">{copy.reader.replyElsewhere}</span>
+                  <button onClick={() => store.goTo(reader.session)}>
+                    <GoIcon size={14} /> {copy.reader.goReply}
+                  </button>
+                </>
+              )
+            ) : null
+          }
           onLink={(url) => store.openExternal(url)}
           onClose={() => store.closeReader()}
         />
@@ -221,6 +236,8 @@ function readerContent(
   text: string;
   meta: string;
   narrator: { operator: OperatorView; provider: string; working: boolean } | null;
+  session: SessionView;
+  subagent: boolean;
 } | null {
   const open = state.reading;
   if (!open) return null;
@@ -241,6 +258,8 @@ function readerContent(
           text: s.last_reply,
           meta,
           narrator,
+          session: s,
+          subagent: false,
         }
       : null;
   const sub = state.detail?.id === open.id && state.detail.agent?.id === open.agent ? state.detail.agent.data : null;
@@ -252,5 +271,7 @@ function readerContent(
     text: sub.last_reply,
     meta,
     narrator,
+    session: s,
+    subagent: true,
   };
 }
