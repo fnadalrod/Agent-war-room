@@ -34,8 +34,15 @@ hold `PreToolUse` instead: Claude draws nothing until it returns, so the termina
   approving it would send no answers, and "yes to all" must not touch it.
 - Service: a pending approval is an `Arc<dyn HookResponder>` per session; a pending question is the
   same responder plus its prompts (`questions` map, surfaced as `SessionView.questions` /
-  `can_answer_question`). Both are ephemeral, never persisted, dropped when any other agent signal
-  arrives, and `tick()` drops closed ones so the buttons/form disappear. `answer_question` requires a
+  `can_answer_question`). Both are ephemeral, never persisted, dropped when the turn moves past
+  them (prompt, turn end, interrupt, idle prompt, session end) — **not** on any other signal: a
+  parallel tool finishing or a subagent reporting arrives while the dialog still waits. A terminal
+  answer kills the hook: `can_approve` needs the responder open, and `tick()` drops closed ones. While
+  one is open the session shows as needing you with its request (`OpenPermission` in `view.rs`),
+  even if a parallel tool made it look busy.
+- A permission the app cannot answer (Codex: the bridge never waits, see `DIALOG_WHILE_WAITING`; or
+  one only heard of by a notification) shows "Answer it in its terminal" with go-to and the reason
+  (`answersOnlyInTerminal` in the front). `answer_question` requires a
   non-empty answer for every prompt. Notices say `approvable` so the notification gets an "Approve" button.
 
 ## Automatic approval and its policy

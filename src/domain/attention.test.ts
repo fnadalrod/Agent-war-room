@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { aRoom, aSession, aView } from "../test/fixtures";
 import { copy } from "./copy";
-import { activity, closedSessions, restingCount, contextLabel, extraActivity, isWritable, modelName, neighbourSession, plainText, roomHome, toolDigest } from "./attention";
+import { activity, answersOnlyInTerminal, closedSessions, restingCount, contextLabel, extraActivity, isWritable, modelName, neighbourSession, plainText, roomHome, toolDigest } from "./attention";
 
 describe("presentation rules", () => {
   it("summarises model and context", () => {
@@ -90,5 +90,14 @@ describe("restingCount", () => {
       ]),
     ]);
     expect(restingCount(view)).toBe(1);
+  });
+});
+
+describe("answersOnlyInTerminal", () => {
+  it("is a permission the app cannot answer", () => {
+    expect(answersOnlyInTerminal(aSession({ attention: "needs_you", can_approve: false }))).toBe(true);
+    expect(answersOnlyInTerminal(aSession({ attention: "needs_you", can_approve: true }))).toBe(false);
+    expect(answersOnlyInTerminal(aSession({ attention: "needs_you", awaiting_question: true }))).toBe(false);
+    expect(answersOnlyInTerminal(aSession({ attention: "working" }))).toBe(false);
   });
 });

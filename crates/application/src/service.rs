@@ -274,6 +274,7 @@ impl WarRoomService {
                     let pending = PendingApproval {
                         responder: reply.clone(),
                         tool: tool.clone(),
+                        detail: detail.clone(),
                         input: translated.permission_input.clone().or_else(|| detail.clone()),
                     };
                     // Recheck while holding the approvals lock: enabling the mode drains this same map, so
@@ -462,8 +463,8 @@ impl WarRoomService {
         let (session, transcript) = {
             let room = self.room();
             let session = known(&room, &id)?;
-            let can_approve = self.approvals().contains_key(&id);
-            let mut view = view::session_view(session, self.summaries().get(&id), can_approve, self.ports.clock.now());
+            let open = self.approvals().get(&id).and_then(PendingApproval::open);
+            let mut view = view::session_view(session, self.summaries().get(&id), open.as_ref(), self.ports.clock.now());
             self.enrich_question(&id, &mut view);
             view.shared_files = view::shared_files(&room, &self.summaries()).remove(&id).unwrap_or_default();
             view.operator = self.crew().operator_of(&id).map(view::OperatorView::from);
@@ -483,8 +484,8 @@ impl WarRoomService {
         let (agent, transcript) = {
             let room = self.room();
             let session = known(&room, &id)?;
-            let can_approve = self.approvals().contains_key(&id);
-            let view = view::session_view(session, self.summaries().get(&id), can_approve, self.ports.clock.now());
+            let open = self.approvals().get(&id).and_then(PendingApproval::open);
+            let view = view::session_view(session, self.summaries().get(&id), open.as_ref(), self.ports.clock.now());
             let agent = view
                 .subagents
                 .into_iter()
@@ -682,7 +683,8 @@ impl WarRoomService {
     }
 
     pub fn view(&self) -> WarRoomView {
-        let approvable: HashSet<SessionId> = self.approvals().keys().cloned().collect();
+        let approvable: HashMap<SessionId, view::OpenPermission> =
+            self.approvals().iter().filter_map(|(id, pending)| Some((id.clone(), pending.open()?))).collect();
         let mut view = view::project(&self.room(), &self.summaries(), &approvable, self.ports.clock.now());
         let crew = self.crew().clone();
         for room in &mut view.rooms {
@@ -729,8 +731,18 @@ impl WarRoomService {
         let persisted = event.clone();
         let id = event.session.clone();
         let from_agent = event.context.is_some();
-        // Any other signal from the agent means the pending interaction was already resolved.
-        if from_agent && !matches!(event.kind, SessionEventKind::AwaitingYou { .. }) {
+        // The pending interaction is over once the turn moves past it. Other signals (a parallel tool,
+        // a subagent) can arrive while the dialog still waits; answering it in the terminal kills the
+        // hook, which the closed connection tells (`is_open`).
+        let resolved = matches!(
+            event.kind,
+            SessionEventKind::PromptSubmitted
+                | SessionEventKind::TurnEnded
+                | SessionEventKind::Interrupted
+                | SessionEventKind::IdlePrompt
+                | SessionEventKind::Ended { .. }
+        );
+        if from_agent && resolved {
             self.approvals().remove(&id);
             self.questions().remove(&id);
         }
@@ -854,8 +866,16 @@ fn folder_name(path: &str) -> String {
 struct PendingApproval {
     responder: Arc<dyn HookResponder>,
     tool: Option<String>,
+    /// What it asks, clipped for display.
+    detail: Option<String>,
     /// The whole command or input when the hook gave it, else the clipped detail.
     input: Option<String>,
+}
+
+impl PendingApproval {
+    fn open(&self) -> Option<view::OpenPermission> {
+        self.responder.is_open().then(|| view::OpenPermission { tool: self.tool.clone(), detail: self.detail.clone() })
+    }
 }
 
 fn place_of(session: &awr_domain::Session) -> String {
@@ -936,6 +956,8 @@ mod tests {
                     detail: Some("Which database?".into()),
                 },
                 "slash" => SessionEventKind::PromptSubmitted,
+                "read_done" => SessionEventKind::ToolFinished { tool: "Read".into(), failed: false },
+                "sub_tool" => SessionEventKind::SubagentTool { id: "s1".into(), tool: "Grep".into() },
                 "end" => SessionEventKind::Ended { reason: awr_domain::EndReason::Exited("exit".into()) },
                 _ => return Ok(None),
             };
@@ -1546,6 +1568,31 @@ mod tests {
         assert_eq!(*read_again.got.lock().unwrap(), None);
         assert!(can_approve("a"));
         assert_eq!(h.svc.view().auto_approved, 2);
+    }
+
+    #[test]
+    fn a_permission_stays_answerable_while_other_tools_report_in() {
+        let h = harness();
+        h.svc.ingest(signal("a", "prompt")).unwrap();
+        let (ask, responder) = asking("a");
+        h.svc.ingest(ask).unwrap();
+        // A parallel read finishing and a subagent working do not answer the dialog.
+        h.svc.ingest(signal("a", "read_done")).unwrap();
+        h.svc.ingest(signal("a", "sub_tool")).unwrap();
+        let session = h.svc.view().rooms[0].sessions[0].clone();
+        assert!(session.can_approve);
+        assert_eq!(session.attention, AttentionView::NeedsYou);
+        h.svc.approve(id("a")).unwrap();
+        assert_eq!(*responder.got.lock().unwrap(), Some(HookResponse::Allow));
+
+        // Answered in the terminal: the hook is killed and the button goes at once.
+        let (ask, responder) = asking("a");
+        h.svc.ingest(ask).unwrap();
+        responder.closed.store(true, Ordering::SeqCst);
+        assert!(!h.svc.view().rooms[0].sessions[0].can_approve);
+        // The turn moving on drops it for good.
+        h.svc.ingest(signal("a", "stop")).unwrap();
+        assert!(h.svc.approve(id("a")).is_err());
     }
 
     #[test]

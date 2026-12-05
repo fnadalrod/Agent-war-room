@@ -4,7 +4,7 @@ use crate::locale;
 use crate::ports::{QuestionOption, QuestionPrompt, TranscriptSummary, Usage};
 use awr_domain::{Attention, Operator, Session, SessionId, SessionStatus, Timestamp, WaitReason, WarRoom, xp_for_level};
 use serde::Serialize;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use ts_rs::TS;
 
 /// Same urgency order as `Attention`.
@@ -422,10 +422,17 @@ pub struct IntegrationStatus {
     pub bridge_present: bool,
 }
 
+/// A permission the app can still answer: its dialog is open (the hook still waits for us).
+#[derive(Debug, Clone, Default)]
+pub struct OpenPermission {
+    pub tool: Option<String>,
+    pub detail: Option<String>,
+}
+
 pub fn project(
     room: &WarRoom,
     summaries: &HashMap<SessionId, TranscriptSummary>,
-    approvable: &HashSet<SessionId>,
+    approvable: &HashMap<SessionId, OpenPermission>,
     now: Timestamp,
 ) -> WarRoomView {
     let mut by_repo: BTreeMap<String, RoomView> = BTreeMap::new();
@@ -436,7 +443,7 @@ pub fn project(
             attention: AttentionView::Offline,
             sessions: Vec::new(),
         });
-        entry.sessions.push(session_view(session, summaries.get(&session.id), approvable.contains(&session.id), now));
+        entry.sessions.push(session_view(session, summaries.get(&session.id), approvable.get(&session.id), now));
     }
     let mut shared = shared_files(room, summaries);
     for view in by_repo.values_mut().flat_map(|r| r.sessions.iter_mut()) {
@@ -523,9 +530,10 @@ pub fn stalled_since(s: &Session, now: Timestamp) -> Option<i64> {
 pub(crate) fn session_view(
     s: &Session,
     summary: Option<&TranscriptSummary>,
-    can_approve: bool,
+    open_permission: Option<&OpenPermission>,
     now: Timestamp,
 ) -> SessionView {
+    let can_approve = open_permission.is_some();
     let summary = summary.cloned().unwrap_or_default();
     let detail = |id: &str| summary.subagents.iter().find(|d| d.id == id).cloned().unwrap_or_default();
     let (awaiting_question, pending_question) = match &s.status {
@@ -616,7 +624,24 @@ pub(crate) fn session_view(
     };
     // Running ones first; within each group, in order of arrival.
     view.subagents.sort_by_key(|a| (!a.running, a.started_at));
+    // A permission still open in the agent's terminal needs you, whatever else the agent did since
+    // (a parallel tool or a subagent can report in while the dialog waits).
+    if let Some(open) = open_permission
+        && view.attention != AttentionView::NeedsYou
+        && !summary.automatic_permission_review
+    {
+        view.attention = AttentionView::NeedsYou;
+        view.status_label = permission_label(open.tool.as_deref(), open.detail.as_deref());
+    }
     view
+}
+
+fn permission_label(tool: Option<&str>, detail: Option<&str>) -> String {
+    match (tool, detail) {
+        (Some(tool), Some(detail)) => locale::asks_permission_for_detail(tool, detail),
+        (Some(tool), None) => locale::asks_permission_for(tool),
+        _ => locale::status_asks_permission().into(),
+    }
 }
 
 fn status_label(s: &Session) -> String {
@@ -627,11 +652,9 @@ fn status_label(s: &Session) -> String {
         SessionStatus::Idle => locale::status_idle().into(),
         SessionStatus::Working { tool: Some(tool) } => tool.clone(),
         SessionStatus::Working { tool: None } => locale::status_thinking().into(),
-        SessionStatus::AwaitingYou { reason: WaitReason::Permission, tool, detail } => match (tool, detail) {
-            (Some(tool), Some(detail)) => locale::asks_permission_for_detail(tool, detail),
-            (Some(tool), None) => locale::asks_permission_for(tool),
-            _ => locale::status_asks_permission().into(),
-        },
+        SessionStatus::AwaitingYou { reason: WaitReason::Permission, tool, detail } => {
+            permission_label(tool.as_deref(), detail.as_deref())
+        }
         SessionStatus::AwaitingYou { reason: WaitReason::Question, .. } => locale::status_asks_question().into(),
         SessionStatus::AwaitingInput if s.unseen => locale::status_finished().into(),
         SessionStatus::AwaitingInput => locale::status_your_turn().into(),

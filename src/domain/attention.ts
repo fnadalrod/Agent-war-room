@@ -117,6 +117,15 @@ export function whereItLives(s: SessionView): string {
   return s.terminal ?? copy.session.unknownTerminal;
 }
 
+/**
+ * It waits for a permission the app cannot answer: Codex shows its dialog only after the hook
+ * returns (waiting would freeze it), and a request the app only heard of by a notification has no
+ * line back. It has to be answered in the agent's own terminal.
+ */
+export function answersOnlyInTerminal(s: SessionView): boolean {
+  return s.attention === "needs_you" && !s.awaiting_question && !s.can_approve && !s.archived;
+}
+
 /** The app can type into it (in-app terminal or tmux). */
 export function isWritable(s: SessionView): boolean {
   return s.alive && (s.pty_id != null || s.tmux_pane != null);

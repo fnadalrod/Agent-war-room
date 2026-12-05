@@ -11,6 +11,7 @@ import {
   usageLabel,
   whereItLives,
   type SessionView,
+  answersOnlyInTerminal,
 } from "../domain/attention";
 import { copy } from "../domain/copy";
 import {
@@ -97,6 +98,14 @@ export function SessionScreen({ session: s, store, now, showProvider = false }: 
             <CheckIcon size={14} /> {copy.actions.approve}
           </button>
           <button onClick={() => store.deny(s)}>{copy.actions.deny}</button>
+        </div>
+      )}
+
+      {answersOnlyInTerminal(s) && (
+        <div className="card-approval terminal-only" title={copy.detail.terminalOnlyWhy(s.provider)}>
+          <button onClick={() => store.goTo(s)}>
+            <GoIcon size={14} /> {copy.detail.terminalOnly}
+          </button>
         </div>
       )}
 

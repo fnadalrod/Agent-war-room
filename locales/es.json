@@ -300,7 +300,10 @@
       "commits_other": "{n} commits",
       "no_commits": "Sin commits en su worktree durante la sesión.",
       "commit_stats": "{files} · +{add} −{del}",
-      "diff_title": "Commit {short}"
+      "diff_title": "Commit {short}",
+      "terminal_only": "Contéstalo en su terminal",
+      "terminal_only_codex": "Codex muestra su propio diálogo después de avisar a la war room, así que se contesta allí.",
+      "terminal_only_other": "Esta petición llegó a la war room sin forma de responderla desde aquí."
     },
     "subagent": {
       "label": "Subagente: {name}",
