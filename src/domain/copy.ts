@@ -187,7 +187,6 @@ export const copy = {
   reader: {
     replyPlaceholder: t("reader.reply_placeholder"),
     replyElsewhere: t("reader.reply_elsewhere"),
-    goReply: t("reader.go_reply"),
     moreDetails: t("reader.more_details"),
     open: t("reader.open"),
     about: t("reader.about"),

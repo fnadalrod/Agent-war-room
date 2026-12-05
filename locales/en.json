@@ -502,7 +502,6 @@
     "reader": {
       "reply_placeholder": "Reply to it here…",
       "reply_elsewhere": "It runs in a terminal the war room cannot type into.",
-      "go_reply": "Reply in its terminal",
       "more_details": "More details",
       "asks_you": "It asks you",
       "asks_permission": "It asks for permission",

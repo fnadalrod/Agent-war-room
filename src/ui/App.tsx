@@ -196,14 +196,14 @@ export function App({ store, language, onLanguageChange }: Props) {
                 (isWritable(reader.session) ? (
                   <QuickInput session={reader.session} store={store} placeholder={copy.reader.replyPlaceholder} />
                 ) : (
-                  <>
-                    <span className="muted">{copy.reader.replyElsewhere}</span>
-                    <button onClick={() => store.goTo(reader.session)}>
-                      <GoIcon size={14} /> {copy.reader.goReply}
-                    </button>
-                  </>
+                  <span className="muted">{copy.reader.replyElsewhere}</span>
                 ))}
               <span className="spacer" />
+              {reader.session.alive && (
+                <button className="primary" onClick={() => store.goTo(reader.session)}>
+                  <GoIcon size={14} /> {copy.detail.goToSession}
+                </button>
+              )}
               <button onClick={() => store.moreDetails()}>{copy.reader.moreDetails}</button>
             </>
           }
