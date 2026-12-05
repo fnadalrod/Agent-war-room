@@ -29,7 +29,7 @@ import { QuickInput } from "./QuickInput";
 import { QuestionForm } from "./QuestionForm";
 import { SkillTag } from "./SkillTag";
 import { since } from "./useStore";
-import { OperatorBadge } from "./OperatorBadge";
+import { OperatorCard } from "./OperatorCard";
 
 type Props = { detail: OpenDetail; fallback: SessionView | null; store: WarRoomStore; now: number };
 
@@ -72,8 +72,9 @@ export function DetailPanel({ detail, fallback, store, now }: Props) {
             <XIcon />
           </button>
         </div>
+        <div className="detail-title-row">
+          <div className="detail-title">
         <h2>{s.title ?? deskName(s)}</h2>
-        <OperatorBadge operator={s.operator} full />
         <p className="detail-where">
           <span className="desk">{deskName(s)}</span>
           {s.branch && <span className="branch">{s.branch}</span>}
@@ -84,6 +85,9 @@ export function DetailPanel({ detail, fallback, store, now }: Props) {
               .join(" · ")}
           </span>
         </p>
+          </div>
+          <OperatorCard operator={s.operator} provider={s.provider} />
+        </div>
         {extraActivity(s) && (
           <p className="detail-activity" data-attention={s.attention}>
             {extraActivity(s)}

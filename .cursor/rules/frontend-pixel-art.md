@@ -7,7 +7,9 @@ A top-down mission control in the spirit of pixel-agents: a screen wall at the f
 console and the lobby next door. Classic and pixel views show the same state; the pixel one adds movement.
 
 - **War room and divided lobby.** `layoutOffice` stacks the war room (`bands.war`) and, under its bottom
-  wall, the lobby (`bands.lobby`, its own wall, then the crew lounge); each fills the window. The only
+  wall, the lobby (`bands.lobby`, its own wall, then the crew lounge). The lobby fills the window; the
+  war room ends one spare tier past the last one in use (no acres of empty floor, so it can take a
+  larger scale), and the canvas sits right under the room tabs. The only
   way between them is `lobbyDoor`, a walkable tile of the war room's bottom wall. The scene shows one
   band at a time (tabs "War room | Lobby n", remembered in `awr.pixelRoom`; clicking the doorway,
   `doorwayAtPoint`, switches). A third tab, **Closed n**, lays `ClosedShelf` over the room (the canvas
@@ -41,7 +43,8 @@ console and the lobby next door. Classic and pixel views show the same state; th
   neighbouring consoles on a tier** (`packRings`): repos by name fill the tiers from the screen out,
   one free place (empty floor) between two repos, each tier's runs centred; a repo that does not fit a
   tier's tail starts the next tier, one longer than a whole tier carries on into the next. What is
-  left is `office.dark` (powered off until a session lights one). The war room grows only when its
+  left on tiers some repo uses is `office.dark` (powered off until a session lights one); unused
+  tiers stay open floor. The war room grows only when its
   tiers cannot seat every repo. Check layouts under volume with the demo's `?crowd=N`. Desks go by session start (never the core's
   urgency order, or agents would swap consoles whenever one needs you); consoles come in pairs
   (`spares`: a powered-off console with a standby light in the repo's colour) so a new session sits at a

@@ -390,6 +390,16 @@
       "antigravity": "Antigravity"
     },
     "operator": {
+      "card_label": "Operador en esta sesión",
+      "rank": {
+        "intern": "Becario",
+        "junior": "Junior",
+        "mid": "Mid",
+        "senior": "Senior",
+        "staff": "Staff",
+        "principal": "Principal",
+        "legend": "Leyenda"
+      },
       "level": "Nv {level}",
       "title": "{name} · nivel {level} · {xp}/{next} XP (turnos terminados)",
       "sessions_one": "{n} sesión terminada",

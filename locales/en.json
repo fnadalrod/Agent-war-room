@@ -390,6 +390,16 @@
       "antigravity": "Antigravity"
     },
     "operator": {
+      "card_label": "Operator on this session",
+      "rank": {
+        "intern": "Intern",
+        "junior": "Junior",
+        "mid": "Mid",
+        "senior": "Senior",
+        "staff": "Staff",
+        "principal": "Principal",
+        "legend": "Legend"
+      },
       "level": "Lv {level}",
       "title": "{name} · level {level} · {xp}/{next} XP (finished turns)",
       "sessions_one": "{n} session done",

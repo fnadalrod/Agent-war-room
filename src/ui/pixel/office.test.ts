@@ -163,7 +163,11 @@ describe("layoutOffice", () => {
     const { war, lobby } = office.bands;
     expect(lobby.y).toBe(war.y + war.h);
     expect(lobby.y + lobby.h).toBe(office.rows);
-    expect(Math.min(war.h, lobby.h), "each room fills the window").toBeGreaterThanOrEqual(Math.floor(300 / TILE));
+    expect(lobby.h, "the lobby fills the window").toBeGreaterThanOrEqual(Math.floor(300 / TILE));
+    // The war room ends a spare tier past its last repo: no acres of empty floor.
+    const tall = layoutOffice(aView([aRoom("a", sessions("a", 3))]), 400, false, 2000);
+    expect(tall.bands.war.h).toBeLessThan(Math.floor(2000 / TILE) / 2);
+    expect(tall.arena.rings.length).toBe(2);
     for (const d of office.zones.flatMap((z) => z.desks)) expect(d.seat.y).toBeLessThan(war.h);
     for (const s of office.spots) expect(s.tile.y).toBeGreaterThanOrEqual(lobby.y + WALL_ROWS);
     // The only way between the rooms is the doorway.

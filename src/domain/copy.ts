@@ -8,6 +8,7 @@
  */
 import type { AttentionView } from "./generated/AttentionView";
 import type { SkillSourceView } from "./generated/SkillSourceView";
+import type { Rank } from "./crew";
 import { t, tn } from "./i18n";
 
 /** "you and the agent": who launched a skill. */
@@ -38,6 +39,16 @@ export const copy = {
     level: (level: number) => t("operator.level", { level }),
     title: (name: string, level: number, xp: number, next: number) => t("operator.title", { name, level, xp, next }),
     sessions: (n: number) => tn("operator.sessions", n, { n }),
+    cardLabel: t("operator.card_label"),
+    rank: {
+      intern: t("operator.rank.intern"),
+      junior: t("operator.rank.junior"),
+      mid: t("operator.rank.mid"),
+      senior: t("operator.rank.senior"),
+      staff: t("operator.rank.staff"),
+      principal: t("operator.rank.principal"),
+      legend: t("operator.rank.legend"),
+    } satisfies Record<Rank, string>,
   },
 
   /** Short agent names, for tags. */

@@ -1769,7 +1769,8 @@ button.icon.help {
   min-height: 0;
   min-width: 0;
   display: flex;
-  align-items: center;
+  /* Right under the room tabs: shrunk by the preview, it must not float in the middle of the page. */
+  align-items: flex-start;
   justify-content: center;
 }
 
@@ -2265,6 +2266,101 @@ pre.diff [data-line="file"] {
   padding: 0 10px 6px;
 }
 
+/* Rank colours: the level chip and the operator card's frame. */
+[data-rank] {
+  --rank: var(--text-2);
+}
+[data-rank="junior"] {
+  --rank: #7dd3fc;
+}
+[data-rank="mid"] {
+  --rank: #34d27a;
+}
+[data-rank="senior"] {
+  --rank: #a78bfa;
+}
+[data-rank="staff"] {
+  --rank: #f472b6;
+}
+[data-rank="principal"] {
+  --rank: #f59e0b;
+}
+[data-rank="legend"] {
+  --rank: #fde047;
+}
+
+.operator .operator-level {
+  color: var(--rank);
+  border-color: color-mix(in srgb, var(--rank) 45%, var(--border-strong));
+}
+
+/* Beside the preview's title: the operator's pixel self, name, rank and progress. */
+.detail-title-row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.detail-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.operator-card {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 112px;
+  margin: 0;
+  padding: 6px 8px 8px;
+  border: 1px solid color-mix(in srgb, var(--rank) 40%, var(--border));
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rank) 10%, var(--surface)), var(--surface));
+}
+
+.operator-card canvas {
+  width: 48px;
+  height: 60px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--rank) 8%, var(--bg));
+  image-rendering: pixelated;
+}
+
+.operator-card figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+
+.operator-card-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.operator-card-rank {
+  color: var(--rank);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.operator-card .operator-xp {
+  width: 100%;
+}
+
+.operator-xp > span {
+  background: var(--rank);
+}
+
 .operator[data-full="true"] {
   margin-top: 4px;
   font-size: 12px;
@@ -2281,7 +2377,6 @@ pre.diff [data-line="file"] {
 .operator-xp > span {
   display: block;
   height: 100%;
-  background: var(--working);
 }
 
 /* Header: every agent behind one button. */

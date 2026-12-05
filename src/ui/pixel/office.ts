@@ -135,6 +135,18 @@ export function layoutOffice(view: WarRoomView, width: number, showArchived: boo
     arena = tiers(cols, warRows);
     packed = packRings(arena.seats, sizes);
   }
+  // No acres of empty floor: the war room ends a spare tier past the last one in use (room for the
+  // next repo without growing), so a short room can be drawn at a larger scale.
+  if (packed) {
+    const lastUsed = Math.max(0, ...packed.runs.flat().map((r) => r.ring));
+    const keep = Math.min(arena.rings.length, lastUsed + 2);
+    const trimmed = Math.max(MIN_WAR_ROWS, arena.rings[keep - 1] + 4);
+    if (keep > 0 && trimmed < warRows) {
+      warRows = trimmed;
+      arena = tiers(cols, warRows);
+      packed = packRings(arena.seats, sizes) ?? packed;
+    }
+  }
   const runs = packed ?? { runs: sizes.map(() => []), dark: arena.seats.flatMap((ring, i) => ring.map((seat) => ({ seat, ring: i }))) };
 
   const zones: Zone[] = plans.map(({ room, sessions, folded }, z) => {
@@ -156,8 +168,13 @@ export function layoutOffice(view: WarRoomView, width: number, showArchived: boo
     };
     return { room, rect, desks, spares, folded, segments, cabinet: cabinetSeat && { x: cabinetSeat.x, y: cabinetSeat.y - 1 } };
   });
-  const dark = runs.dark.map(({ seat }) => cellOf(seat));
-  const lit = [...runs.runs.flat(), ...runs.dark].map((r) => r.seat);
+  // Powered-off consoles only on the tiers some repo uses (the first one in an empty room): whole
+  // tiers of dark consoles are noise, and the open floor reads as room to grow.
+  const used = new Set(runs.runs.flat().map((r) => r.ring));
+  if (!used.size) used.add(0);
+  const kept = runs.dark.filter((d) => used.has(d.ring));
+  const dark = kept.map(({ seat }) => cellOf(seat));
+  const lit = [...runs.runs.flat(), ...kept].map((r) => r.seat);
 
   // The lounge grows a mingling row at a time until every idle agent has a place.
   const sideBySide = cols >= 18;
