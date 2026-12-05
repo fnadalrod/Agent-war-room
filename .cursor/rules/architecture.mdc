@@ -55,7 +55,7 @@ service picks it by the session's `ProviderKind`. A new port means: trait + fake
 
 - Every state change is a `SessionEvent` through `commit()`: apply → persist → refresh transcript →
   publish → notify. User intents (seen, archive, mute) are events too.
-- Lock order: `room` → `summaries` → `approvals` → `stalled`; `crew` only after `room`, never with the others. Don't call slow ports while holding
+- Lock order: `room` → `summaries` → `approvals` → `stalled`; `crew` only after `room`, never with the others; `auto_policy` only inside `approvals` (or alone). Don't call slow ports while holding
   `room` (only pure projections).
 - Transcript reads happen off the startup path (`refresh_all_summaries` in a thread) and on each
   agent event / tick for live sessions (background completion may arrive after the main turn ends).

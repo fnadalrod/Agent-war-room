@@ -88,6 +88,7 @@ impl AgentProvider for CursorProvider {
             extra: Vec::new(),
             facts,
             question: None,
+            permission_input: None,
         }))
     }
 }

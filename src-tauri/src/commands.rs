@@ -158,6 +158,15 @@ pub async fn set_auto_approve(service: State<'_, Arc<WarRoomService>>, enabled: 
     blocking(&service, move |s| Ok(s.set_auto_approve(enabled))).await
 }
 
+/// What automatic approval answers by itself (kinds of permission, and whether risky commands wait).
+#[tauri::command]
+pub async fn set_auto_approve_policy(
+    service: State<'_, Arc<WarRoomService>>,
+    policy: awr_domain::AutoApprovePolicy,
+) -> Result<awr_domain::AutoApprovePolicy, String> {
+    blocking(&service, move |s| Ok(s.set_auto_approve_policy(policy))).await
+}
+
 #[tauri::command]
 pub async fn send_input(service: State<'_, Arc<WarRoomService>>, id: String, text: String) -> Result<(), String> {
     blocking(&service, move |s| s.send_input(SessionId(id), &text)).await

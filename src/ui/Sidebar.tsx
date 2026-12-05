@@ -3,6 +3,7 @@ import type { WarRoomStore, WarRoomState } from "../application/warRoomStore";
 import { archivedCount, closedSessions, type Place, restingCount, type WarRoomView } from "../domain/attention";
 import type { AttentionView } from "../domain/generated/AttentionView";
 import { copy } from "../domain/copy";
+import { AutoApproveMenu } from "./AutoApproveMenu";
 import { CrewMenu } from "./CrewMenu";
 import { DrinkingBird } from "./DrinkingBird";
 import { AgentsMenu } from "./IntegrationBar";
@@ -92,6 +93,7 @@ export function Sidebar({ view, state, store, place, onPlace, showArchived, onSh
             onToggle={() => store.setAutoApprove(!state.autoApprove)}
           />
           <span className="side-row-label">{copy.nav.autoApprove}</span>
+          <AutoApproveMenu />
         </div>
         <button className="side-switch" aria-pressed={showArchived} onClick={() => onShowArchived(!showArchived)}>
           <ArchiveIcon size={14} />

@@ -480,6 +480,21 @@
       "needs_you": "Needs you",
       "finished": "Finished",
       "stuck": "Stuck?"
+    },
+    "auto_approve": {
+      "title": "What it approves by itself",
+      "button": "Auto-approve settings",
+      "hint": "Ticked kinds are approved for you; the rest still ask.",
+      "kind_read": "Reading and searching files",
+      "kind_edit": "Editing files",
+      "kind_shell": "Shell commands",
+      "kind_web": "Web pages and searches",
+      "kind_mcp": "MCP server tools",
+      "kind_agents": "Starting subagents",
+      "kind_plan": "Leaving plan mode",
+      "kind_other": "Anything else",
+      "keep_risky": "Always ask for risky commands",
+      "keep_risky_hint": "Deleting, git push or rewriting history, sudo, piping into a shell, deploys, publishing, dropping tables…"
     }
   }
 }

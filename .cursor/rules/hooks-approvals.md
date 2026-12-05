@@ -38,9 +38,23 @@ hold `PreToolUse` instead: Claude draws nothing until it returns, so the termina
   arrives, and `tick()` drops closed ones so the buttons/form disappear. `answer_question` requires a
   non-empty answer for every prompt. Notices say `approvable` so the notification gets an "Approve" button.
 
+## Automatic approval and its policy
+
+With the bird on, a permission is answered `Allow` at once only if `AutoApprovePolicy::allows`
+(`crates/domain/src/approval.rs`): its `ApprovalKind` (by tool name, every agent's names: read, edit,
+shell, web, mcp, agents, plan, other) is ticked, and, with `keep_risky`, a shell command is not
+`is_risky` (deleting, git push/history rewrites, sudo, piping into a shell, deploys, publishing, SQL
+drops…; a command it cannot read counts as risky). It reads `Translated::permission_input`, the whole
+command or tool input (the event's `detail` is clipped for display). Everything else waits in
+`approvals` as `PendingApproval { responder, tool, input }`. Turning the bird on, or changing the
+policy while on, answers the waiting ones it now covers. The front keeps the policy in localStorage
+(`awr.autoApprovePolicy`) and sends it with `set_auto_approve_policy` at start and on change
+(`AutoApproveMenu`, the gear beside the bird).
+
 ## Tests
 
-`ingress.rs` (reply delivered; killed bridge detected), `service.rs` (approve once; terminal answer
+`ingress.rs` (reply delivered; killed bridge detected), `approval.rs` (kinds, risky commands),
+`service.rs` (approve once; only what the policy covers is answered automatically; terminal answer
 withdraws; questions answered once and only complete), the bridge's `hook_output` tests, and the real
 e2e `a_real_permission_request_is_approved_from_the_war_room`, `a_real_question_is_answered_from_the_war_room`,
 `a_real_question_answered_in_the_terminal_leaves_the_war_room` (skill `e2e`).

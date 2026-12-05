@@ -38,6 +38,9 @@ pub struct Translated {
     pub facts: HookFacts,
     /// Structured prompts when this signal is an answerable question.
     pub question: Option<Vec<QuestionPrompt>>,
+    /// A permission's whole command or argument (the event's `detail` is clipped for display):
+    /// what automatic approval reads before answering. Never persisted.
+    pub permission_input: Option<String>,
 }
 
 /// What a hook says about the session besides its state, for agents whose transcript lacks it

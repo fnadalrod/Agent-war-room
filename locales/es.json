@@ -480,6 +480,21 @@
       "needs_you": "Te necesita",
       "finished": "Terminado",
       "stuck": "¿Atascada?"
+    },
+    "auto_approve": {
+      "title": "Qué aprueba solo",
+      "button": "Ajustes del autoaprobar",
+      "hint": "Lo marcado se aprueba solo; lo demás te lo sigue preguntando.",
+      "kind_read": "Leer y buscar en ficheros",
+      "kind_edit": "Editar ficheros",
+      "kind_shell": "Comandos de terminal",
+      "kind_web": "Páginas y búsquedas web",
+      "kind_mcp": "Herramientas de servidores MCP",
+      "kind_agents": "Lanzar subagentes",
+      "kind_plan": "Salir del modo plan",
+      "kind_other": "Todo lo demás",
+      "keep_risky": "Preguntar siempre los comandos peligrosos",
+      "keep_risky_hint": "Borrados, git push o reescribir historia, sudo, tuberías a una shell, despliegues, publicar, borrar tablas…"
     }
   }
 }

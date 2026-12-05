@@ -9,7 +9,7 @@ use crate::view::{
     self, CommitView, QuestionView, SessionChanges, SessionDetail, SubagentPreview, TouchedFileView, WarRoomView,
 };
 use awr_domain::{
-    Attention, AttentionChange, Crew, ProviderKind, SessionContext, SessionEvent, SessionEventKind, SessionId, TerminalHost,
+    Attention, AttentionChange, AutoApprovePolicy, Crew, ProviderKind, SessionContext, SessionEvent, SessionEventKind, SessionId, TerminalHost,
     Timestamp, WarRoom,
 };
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -59,7 +59,9 @@ pub struct WarRoomService {
     /// Enrichment derived from the transcript; not domain state and not persisted.
     summaries: Mutex<HashMap<SessionId, TranscriptSummary>>,
     /// Permissions resolvable from the app. Ephemeral: they live as long as the hook connection.
-    approvals: Mutex<HashMap<SessionId, Arc<dyn HookResponder>>>,
+    approvals: Mutex<HashMap<SessionId, PendingApproval>>,
+    /// What automatic approval answers by itself (the rest waits for you even with it on).
+    auto_policy: Mutex<AutoApprovePolicy>,
     /// Questions answerable through a hook that is currently waiting for the app.
     questions: Mutex<HashMap<SessionId, PendingQuestion>>,
     /// While enabled, permission hooks with a reply channel are approved before they reach the room.
@@ -120,6 +122,7 @@ impl WarRoomService {
             room: Mutex::new(WarRoom::new()),
             summaries: Mutex::default(),
             approvals: Mutex::default(),
+            auto_policy: Mutex::default(),
             questions: Mutex::default(),
             auto_approve: AtomicBool::new(false),
             auto_approved: AtomicU64::new(0),
@@ -267,15 +270,20 @@ impl WarRoomService {
 
         if let Some(reply) = signal.reply {
             match &kind {
-                SessionEventKind::AwaitingYou { reason: awr_domain::WaitReason::Permission, .. } => {
+                SessionEventKind::AwaitingYou { reason: awr_domain::WaitReason::Permission, tool, detail } => {
+                    let pending = PendingApproval {
+                        responder: reply.clone(),
+                        tool: tool.clone(),
+                        input: translated.permission_input.clone().or_else(|| detail.clone()),
+                    };
                     // Recheck while holding the approvals lock: enabling the mode drains this same map, so
                     // an arriving permission cannot slip between the toggle and the drain.
                     let automatic = {
                         let mut approvals = self.approvals();
-                        if self.auto_approve.load(Ordering::SeqCst) {
+                        if self.auto_approve.load(Ordering::SeqCst) && self.answers_itself(&pending) {
                             true
                         } else {
-                            approvals.insert(translated.session.clone(), reply.clone());
+                            approvals.insert(translated.session.clone(), pending);
                             false
                         }
                     };
@@ -378,25 +386,53 @@ impl WarRoomService {
         self.auto_approve.load(Ordering::SeqCst)
     }
 
-    /// Enables or disables automatic approval. Enabling also answers permissions already waiting.
+    /// Enables or disables automatic approval. Enabling also answers the permissions already
+    /// waiting that the policy covers.
     pub fn set_auto_approve(&self, enabled: bool) -> bool {
         self.auto_approve.store(enabled, Ordering::SeqCst);
         if enabled {
-            let pending: Vec<_> = self.approvals().drain().map(|(_, responder)| responder).collect();
-            for responder in pending {
-                if responder.respond(HookResponse::Allow) {
-                    self.auto_approved.fetch_add(1, Ordering::SeqCst);
-                    self.publish();
-                }
-            }
-            self.publish();
+            self.answer_covered();
         }
         enabled
     }
 
+    pub fn auto_approve_policy(&self) -> AutoApprovePolicy {
+        self.auto_policy.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
+    /// Which permissions automatic approval answers by itself. With it on, those now covered and
+    /// already waiting are answered.
+    pub fn set_auto_approve_policy(&self, policy: AutoApprovePolicy) -> AutoApprovePolicy {
+        *self.auto_policy.lock().unwrap_or_else(|p| p.into_inner()) = policy.clone();
+        if self.auto_approve.load(Ordering::SeqCst) {
+            self.answer_covered();
+        }
+        policy
+    }
+
+    fn answers_itself(&self, pending: &PendingApproval) -> bool {
+        self.auto_policy.lock().unwrap_or_else(|p| p.into_inner()).allows(pending.tool.as_deref(), pending.input.as_deref())
+    }
+
+    /// Allows every waiting permission the policy covers; the rest keep waiting for you.
+    fn answer_covered(&self) {
+        let covered: Vec<_> = {
+            let mut approvals = self.approvals();
+            let ids: Vec<SessionId> =
+                approvals.iter().filter(|(_, pending)| self.answers_itself(pending)).map(|(id, _)| id.clone()).collect();
+            ids.into_iter().filter_map(|id| approvals.remove(&id)).collect()
+        };
+        for pending in covered {
+            if pending.responder.respond(HookResponse::Allow) {
+                self.auto_approved.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+        self.publish();
+    }
+
     fn decide(&self, id: SessionId, response: HookResponse) -> PortResult<()> {
         let responder =
-            self.approvals().remove(&id).ok_or_else(|| PortError::Failed(locale::no_pending_permission().into()))?;
+            self.approvals().remove(&id).ok_or_else(|| PortError::Failed(locale::no_pending_permission().into()))?.responder;
         let delivered = responder.respond(response);
         self.publish();
         if delivered { Ok(()) } else { Err(PortError::Failed(locale::already_answered_in_terminal().into())) }
@@ -570,7 +606,7 @@ impl WarRoomService {
         let mut changed = {
             let mut approvals = self.approvals();
             let before = approvals.len();
-            approvals.retain(|_, r| r.is_open());
+            approvals.retain(|_, pending| pending.responder.is_open());
             approvals.len() != before
         };
         changed |= {
@@ -796,7 +832,7 @@ impl WarRoomService {
         self.room.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    fn approvals(&self) -> MutexGuard<'_, HashMap<SessionId, Arc<dyn HookResponder>>> {
+    fn approvals(&self) -> MutexGuard<'_, HashMap<SessionId, PendingApproval>> {
         self.approvals.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
@@ -814,6 +850,14 @@ fn folder_name(path: &str) -> String {
 }
 
 /// "repo · branch", how notices name a session.
+/// A permission waiting for an answer: how to reply, and what it asks (for automatic approval).
+struct PendingApproval {
+    responder: Arc<dyn HookResponder>,
+    tool: Option<String>,
+    /// The whole command or input when the hook gave it, else the clipped detail.
+    input: Option<String>,
+}
+
 fn place_of(session: &awr_domain::Session) -> String {
     match &session.workspace.branch {
         Some(branch) => format!("{} · {branch}", session.workspace.repo_name),
@@ -868,6 +912,7 @@ mod tests {
                         ..HookFacts::default()
                     },
                     question: None,
+                    permission_input: None,
                 }));
             }
             let event = payload["e"].as_str().unwrap();
@@ -875,6 +920,16 @@ mod tests {
                 "prompt" => SessionEventKind::PromptSubmitted,
                 "stop" => SessionEventKind::TurnEnded,
                 "ask" => SessionEventKind::AwaitingYou { reason: WaitReason::Permission, tool: None, detail: None },
+                "ask_read" => SessionEventKind::AwaitingYou {
+                    reason: WaitReason::Permission,
+                    tool: Some("Read".into()),
+                    detail: Some("README.md".into()),
+                },
+                "ask_push" => SessionEventKind::AwaitingYou {
+                    reason: WaitReason::Permission,
+                    tool: Some("Bash".into()),
+                    detail: Some("git push origin main".into()),
+                },
                 "question" => SessionEventKind::AwaitingYou {
                     reason: WaitReason::Question,
                     tool: Some("AskUserQuestion".into()),
@@ -911,6 +966,7 @@ mod tests {
                         multi_select: false,
                     }]
                 }),
+                permission_input: None,
             }))
         }
     }
@@ -1455,6 +1511,41 @@ mod tests {
         let (manual, _) = asking("b");
         h.svc.ingest(manual).unwrap();
         assert!(h.svc.view().rooms[0].sessions.iter().find(|s| s.id == "b").unwrap().can_approve);
+    }
+
+    #[test]
+    fn automatic_approval_answers_only_what_its_policy_covers() {
+        let h = harness();
+        h.svc.ingest(signal("a", "prompt")).unwrap();
+        h.svc.ingest(signal("b", "prompt")).unwrap();
+        h.svc.set_auto_approve(true);
+        let ask = |s: &str, kind: &str| {
+            let responder = Arc::new(FakeResponder::default());
+            let mut sig = signal(s, kind);
+            sig.reply = Some(responder.clone());
+            h.svc.ingest(sig).unwrap();
+            responder
+        };
+
+        // Risky commands wait for you even with everything else allowed.
+        let read = ask("a", "ask_read");
+        let push = ask("b", "ask_push");
+        assert_eq!(*read.got.lock().unwrap(), Some(HookResponse::Allow));
+        assert_eq!(*push.got.lock().unwrap(), None);
+        let can_approve = |s: &str| h.svc.view().rooms[0].sessions.iter().find(|x| x.id == s).unwrap().can_approve;
+        assert!(can_approve("b"));
+
+        // Lifting the guard answers what was waiting; a narrower policy leaves the rest to you.
+        h.svc.set_auto_approve_policy(AutoApprovePolicy { keep_risky: false, ..AutoApprovePolicy::default() });
+        assert_eq!(*push.got.lock().unwrap(), Some(HookResponse::Allow));
+        h.svc.set_auto_approve_policy(AutoApprovePolicy {
+            kinds: [awr_domain::ApprovalKind::Shell].into_iter().collect(),
+            keep_risky: true,
+        });
+        let read_again = ask("a", "ask_read");
+        assert_eq!(*read_again.got.lock().unwrap(), None);
+        assert!(can_approve("a"));
+        assert_eq!(h.svc.view().auto_approved, 2);
     }
 
     #[test]

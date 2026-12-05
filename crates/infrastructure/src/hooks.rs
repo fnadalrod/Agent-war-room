@@ -46,6 +46,12 @@ pub fn translate(dialect: &Dialect, payload: &Value) -> PortResult<Option<Transl
     let question = (asks && matches!(event, "PreToolUse" | "PermissionRequest"))
         .then(|| question_prompts(payload.get("tool_input")))
         .flatten();
+    // What automatic approval reads: the whole command, or the whole input of other tools (Codex
+    // passes its command as an argument list).
+    let permission_input = (event == "PermissionRequest" && question.is_none())
+        .then(|| payload.get("tool_input"))
+        .flatten()
+        .map(|input| input.get("command").and_then(Value::as_str).map(str::to_owned).unwrap_or_else(|| input.to_string()));
     // Tool hooks fired from a subagent carry `agent_id`.
     let subagent = field("agent_id").map(str::to_owned);
 
@@ -123,6 +129,7 @@ pub fn translate(dialect: &Dialect, payload: &Value) -> PortResult<Option<Transl
         extra,
         facts: Default::default(),
         question,
+        permission_input,
     }))
 }
 

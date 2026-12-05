@@ -164,6 +164,25 @@ export const copy = {
     noticeHint: t("settings.notice_hint"),
   },
 
+  /** What automatic approval answers by itself (the bird's settings). */
+  autoApprove: {
+    title: t("auto_approve.title"),
+    button: t("auto_approve.button"),
+    hint: t("auto_approve.hint"),
+    kind: {
+      read: t("auto_approve.kind_read"),
+      edit: t("auto_approve.kind_edit"),
+      shell: t("auto_approve.kind_shell"),
+      web: t("auto_approve.kind_web"),
+      mcp: t("auto_approve.kind_mcp"),
+      agents: t("auto_approve.kind_agents"),
+      plan: t("auto_approve.kind_plan"),
+      other: t("auto_approve.kind_other"),
+    },
+    keepRisky: t("auto_approve.keep_risky"),
+    keepRiskyHint: t("auto_approve.keep_risky_hint"),
+  },
+
   /** The toasts window (a card per notice, over every other window). */
   toast: {
     go: t("toast.go"),

@@ -73,6 +73,7 @@ impl AgentProvider for AntigravityProvider {
                 ..HookFacts::default()
             },
             question: None,
+            permission_input: None,
         }))
     }
 }

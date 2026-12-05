@@ -73,6 +73,7 @@ pub fn run() {
             commands::answer_question,
             commands::auto_approve_enabled,
             commands::set_auto_approve,
+            commands::set_auto_approve_policy,
             commands::send_input,
             commands::launch,
             commands::resume,
