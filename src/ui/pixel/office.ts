@@ -14,8 +14,8 @@ const CELL_H = 3;
 const RING_GAP = 5;
 /** The shortest war room: its wall, one tier and the bottom wall. */
 const MIN_WAR_ROWS = WAR_WALL_ROWS + 6;
-/** One row of seating nooks, circulation and a margin; a taller lobby fits more rows of nooks. */
-const LOUNGE_ROWS = 7;
+/** Each room's service row and the walk in front of it, a row of nooks, circulation and a margin. */
+const LOUNGE_ROWS = 8;
 /** How long a repo keeps its deck after its last session closed. */
 export const LINGER_MS = 15 * 60_000;
 /** From this many sessions in a repo, the closed ones go into a cabinet instead of keeping a desk. */
@@ -50,7 +50,20 @@ export type Zone = {
   cabinet: Point | null;
 };
 
-export type Prop = { premium?: boolean; kind: "plant" | "sofa" | "coffee" | "cooler" | "shelf" | "table" | "lamp" | "arcade"; x: number; y: number };
+export type Prop = {
+  premium?: boolean;
+  kind:
+    | "plant" | "sofa" | "coffee" | "cooler" | "shelf" | "table" | "lamp" | "arcade"
+    // The team room's kitchen and games; the principals club's bar, billiards and globe.
+    | "counter" | "fridge" | "vending" | "foosball" | "bar" | "billiards" | "globe";
+  x: number;
+  y: number;
+};
+
+/** How many tiles wide a piece of furniture is (it stands on its row only). */
+export function propWidth(prop: Pick<Prop, "kind">): number {
+  return ["sofa", "counter", "foosball", "bar", "billiards"].includes(prop.kind) ? 2 : 1;
+}
 /** A lounge spot, what the agent does there and where it looks. */
 export type Spot = { tile: Point; pose: "stand" | "sit"; face: "down" | "up" | "left" | "right" };
 
@@ -214,11 +227,14 @@ export function layoutOffice(view: WarRoomView, width: number, showArchived: boo
   }
   const props: Prop[] = [];
   const makeRoom = (rect: Rect, premium: boolean): LoungeRoom => {
-    const interior = { ...rect, y: rect.y + 3, h: rect.h - 3 };
-    const furnished = furnishLounge({ ...interior, h: interior.h - mingleRows - 1 }, block);
-    props.push(...furnished.props.map((p): Prop => ({ ...p, premium, kind: p.kind === "arcade" ? (premium ? "coffee" : "cooler") : p.kind === "lamp" && !premium ? "plant" : p.kind })));
+    // Under the two rows where people cross: the room's service row (kitchen or bar), the walk in
+    // front of it, then the nooks.
+    const service = furnishServiceRow(rect, rect.y + 2, block, premium);
+    const interior = { ...rect, y: rect.y + 4, h: rect.h - 4 };
+    const furnished = furnishLounge({ ...interior, h: interior.h - mingleRows - 1 }, block, premium);
+    props.push(...[...service.props, ...furnished.props].map((p): Prop => ({ ...p, premium })));
     const conversations = mingleSpots(interior, mingleRows);
-    return { rect, premium, conversations, spots: [...furnished.spots, ...conversations] };
+    return { rect, premium, conversations, spots: [...service.spots, ...furnished.spots, ...conversations] };
   };
   const lounges = { team: makeRoom(teamRect, false), principals: makeRoom(principalRect, true) };
   const spots = [...lounges.team.spots, ...lounges.principals.spots];
@@ -396,8 +412,35 @@ function deskAt(session: SessionView, cx: number, cy: number): Desk {
   };
 }
 
-/** Seating nooks on either side of a central aisle, with a table and a refreshment/book corner. */
-function furnishLounge(lounge: Rect, block: (c: number, r: number) => void): { props: Prop[]; spots: Spot[] } {
+/**
+ * Along the top of a room, pieces against its back with a gap between each so people can walk in:
+ * the team room's kitchen (counter, fridge, vending machine, coffee, arcade), the club's bar and
+ * bookcases. Whoever uses one stands in front, facing it.
+ */
+function furnishServiceRow(rect: Rect, y: number, block: (c: number, r: number) => void, premium: boolean): { props: Prop[]; spots: Spot[] } {
+  const pieces: Prop["kind"][] = premium ? ["bar", "shelf", "globe", "shelf"] : ["counter", "fridge", "vending", "coffee", "arcade"];
+  const props: Prop[] = [];
+  const spots: Spot[] = [];
+  const end = rect.x + rect.w - 1;
+  for (let x = rect.x + 1, i = 0; x + propWidth({ kind: pieces[i % pieces.length] }) <= end; i++) {
+    const kind = pieces[i % pieces.length];
+    const w = propWidth({ kind });
+    props.push({ kind, x, y });
+    for (let k = 0; k < w; k++) {
+      block(x + k, y);
+      spots.push({ tile: { x: x + k, y: y + 1 }, pose: "stand", face: "up" });
+    }
+    x += w + 1;
+  }
+  return { props, spots };
+}
+
+/**
+ * Nooks on either side of a central aisle, five rows each. Every row opens with a seating nook (a
+ * sofa, a table and a corner piece); the others are the room's own: the team room's kitchen and
+ * games corner, the club's bar and billiards. Each nook gives three spots.
+ */
+function furnishLounge(lounge: Rect, block: (c: number, r: number) => void, premium: boolean): { props: Prop[]; spots: Spot[] } {
   const props: Prop[] = [];
   const spots: Spot[] = [];
   const mid = lounge.x + Math.floor(lounge.w / 2);
@@ -407,25 +450,40 @@ function furnishLounge(lounge: Rect, block: (c: number, r: number) => void): { p
   let nook = 0;
   const add = (kind: Prop["kind"], x: number, y: number) => {
     props.push({ kind, x, y });
-    block(x, y);
-    if (kind === "sofa") {
-      block(x + 1, y);
-      for (let k = 0; k < 2; k++) spots.push({ tile: { x: x + k, y }, pose: "sit", face: "down" });
-    }
+    for (let k = 0; k < propWidth({ kind }); k++) block(x + k, y);
+    if (kind === "sofa") for (let k = 0; k < 2; k++) spots.push({ tile: { x: x + k, y }, pose: "sit", face: "down" });
+  };
+  const stand = (x: number, y: number, face: Spot["face"]) => void spots.push({ tile: { x, y }, pose: "stand", face });
+  // A game where a row leaves room beside its nooks: foosball or billiards, a player either side.
+  const game = (x: number, y: number) => {
+    add(premium ? "billiards" : "foosball", x, y + 1);
+    stand(x, y, "down");
+    stand(x + 1, y + 2, "up");
   };
   for (let y = lounge.y; y + 4 <= lounge.y + lounge.h; y += 5) {
     for (const [start, end] of sections) {
       const count = Math.floor((end - start + 2) / 6);
-      const first = start + Math.floor((end - start - (count * 6 - 2)) / 2);
+      // Beside the nooks, with a free column between them as an aisle (the nooks move over to make
+      // room); where there is none, every other nook is the game.
+      const spare = end - start - (count * 6 - 2);
+      const first = start + (spare >= 3 ? Math.floor((spare - 3) / 2) : Math.floor(spare / 2));
+      const side = spare >= 3 ? first + count * 6 - 1 : null;
       for (let i = 0; i < count; i++) {
         const x = first + i * 6;
-        add("sofa", x, y);
-        add(nook % 2 ? "lamp" : "plant", x + 3, y);
-        add("table", x, y + 2);
-        add((["coffee", "shelf", "cooler", "arcade", "shelf", "arcade", "shelf", "shelf"] as const)[nook % 8], x + 3, y + 2);
-        spots.push({ tile: { x: x + 3, y: y + 3 }, pose: "stand", face: "up" });
+        if (side == null && nook % 2 === 1) {
+          game(x, y);
+          add(premium ? "lamp" : "plant", x + 3, y);
+          add(premium ? "globe" : "arcade", x + 3, y + 2);
+        } else {
+          add("sofa", x, y);
+          add(premium ? "lamp" : "plant", x + 3, y);
+          add("table", x, y + 2);
+          add(premium ? (nook % 2 ? "globe" : "shelf") : nook % 2 ? "shelf" : "cooler", x + 3, y + 2);
+        }
+        stand(x + 3, y + 3, "up");
         nook++;
       }
+      if (side != null) game(side, y);
     }
   }
   return { props, spots };

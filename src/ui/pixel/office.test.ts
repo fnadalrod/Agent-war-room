@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { aRoom, aSession, aSubagent, aView } from "../../test/fixtures";
 import type { SessionView } from "../../domain/attention";
-import { cabinetAtPoint, deskAtPoint, doorwayAtPoint, FOLD_AFTER, LINGER_MS, feetOf, findPath, fitOffice, fitViewport, layoutOffice, packRings, pixelScale, SCROLLBAR, TILE, WALL_ROWS, WAR_WALL_ROWS } from "./office";
+import { cabinetAtPoint, deskAtPoint, doorwayAtPoint, FOLD_AFTER, LINGER_MS, feetOf, findPath, fitOffice, fitViewport, layoutOffice, packRings, pixelScale, propWidth, SCROLLBAR, TILE, WALL_ROWS, WAR_WALL_ROWS } from "./office";
 import { type Actor, goals, step, subagentKey } from "./sim";
 import { lobbyCount } from "./paint";
 
@@ -137,7 +137,7 @@ describe("layoutOffice", () => {
     const office = layoutOffice(aView([aRoom("resting", sessions("i", 30, "idle"))]), width, false, 480);
     const occupied = new Set<string>();
     for (const prop of office.props) {
-      const size = prop.kind === "sofa" ? 2 : 1;
+      const size = propWidth(prop);
       for (let dx = 0; dx < size; dx++) {
         const key = `${prop.x + dx},${prop.y}`;
         expect(occupied.has(key), "furniture footprints do not overlap").toBe(false);
@@ -155,7 +155,27 @@ describe("layoutOffice", () => {
       expect(path.length).toBeGreaterThan(0);
       for (const tile of path.slice(0, -1)) expect(occupied.has(`${tile.x},${tile.y}`)).toBe(false);
     }
-    expect(new Set(office.props.filter((p) => p.kind === "sofa").map((p) => p.y)).size).toBeGreaterThan(1);
+    // More than one row of nooks (seats or games), and each room keeps its own service row.
+    const nooks = office.props.filter((p) => ["sofa", "foosball", "billiards"].includes(p.kind));
+    expect(new Set(nooks.map((p) => p.y)).size).toBeGreaterThan(1);
+    expect(office.props.some((p) => p.kind === "counter" && !p.premium)).toBe(true);
+    expect(office.props.some((p) => p.kind === "bar" && p.premium)).toBe(true);
+  });
+
+  it("each lobby room has its own furniture, inside it", () => {
+    const office = layoutOffice(aView([aRoom("resting", sessions("i", 12, "idle"))]), 624, false, 480);
+    for (const room of Object.values(office.lounges)) {
+      const mine = office.props.filter((p) => !!p.premium === room.premium);
+      for (const p of mine) {
+        expect(p.x).toBeGreaterThanOrEqual(room.rect.x);
+        expect(p.x + propWidth(p)).toBeLessThanOrEqual(room.rect.x + room.rect.w);
+        expect(p.y).toBeGreaterThanOrEqual(room.rect.y + 2);
+        expect(p.y).toBeLessThan(room.rect.y + room.rect.h);
+      }
+      const kinds = new Set(mine.map((p) => p.kind));
+      if (room.premium) for (const k of ["bar", "billiards", "sofa"]) expect(kinds).toContain(k);
+      else for (const k of ["counter", "fridge", "foosball", "sofa"]) expect(kinds).toContain(k);
+    }
   });
 
   it("puts the lounge in a lobby under the war room, behind a wall with one doorway", () => {

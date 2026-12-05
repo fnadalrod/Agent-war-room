@@ -15,9 +15,14 @@ console and the lobby next door. Classic and pixel views show the same state; th
   clicking the doorway, `doorwayAtPoint`, switches). The sidebar's **Closed n** lays `ClosedShelf` over the room (the canvas
   keeps its size): every closed, undismissed session by repo (`closedSessions`, latest closed first)
   with resume (app or Warp, keeping its model and effort: `resumeOptions`), preview and dismiss: the canvas is the band's height and the transform shifts it up, so the
-  sim and hit tests keep working in office coordinates. Idle agents walk down through the doorway. Inside the lobby, a partition separates a restrained
-  slate team room from a premium wood/brass principals club. Their goals and conversation pairs
-  stay in their own room. On narrow layouts the rooms stack; both have reachable doorways.
+  sim and hit tests keep working in office coordinates. Idle agents walk down through the doorway. Inside the lobby, a partition separates the team room (a
+  break room: checkered vinyl, a kitchen) from the principals club (oak parquet, a bar). Their
+  goals and conversation pairs stay in their own room. On narrow layouts the rooms stack; both have
+  reachable doorways. Each room (`makeRoom`): two rows where people cross between rooms, a
+  **service row** against its back (`furnishServiceRow`: team counter, fridge, vending machine,
+  coffee, arcade; club bar, bookcases, globe — gaps between pieces to walk in, a stand spot in front
+  of each tile), then rows of nooks (`furnishLounge`), then the mingling rows. Props have a width
+  (`propWidth`: sofa, counter, bar, foosball and billiards take two tiles).
 
 - **Size.** The layout follows the room's size with no side panel or terminal open (`roomWidth`:
   window minus the page margins; `roomHeight`: from the canvas area's top to the window's bottom),
@@ -56,7 +61,8 @@ console and the lobby next door. Classic and pixel views show the same state; th
   their last one closed (`now` given to `layoutOffice`; history remains in the Closed tab and the classic view). A repo with more than
   `FOLD_AFTER` sessions keeps consoles only for live ones; closed ones go into a cabinet ("+N",
   click → classic view filtered to that repo) standing in one more console place. The lobby has repeated seating nooks on either side of a central aisle: sofas,
-  coffee tables, plants/lamps and refreshment, reading or arcade corners. Furniture (including sofas) blocks
+  coffee tables, plants/lamps and a corner piece; beside them, where a row has three free columns,
+  a game (foosball / billiards, a player either side), else every other nook is the game. Furniture (including sofas) blocks
   transit; sofa tiles remain reachable as goals. Chatting pairs occupy separate rows at the bottom,
   and capacity grows until every idle principal and finished teammate has a spot. Door at the top left, `walkable` grid and 4-way BFS `findPath`. Every console's desk row and chair
   block, lit or not; a chair is only a goal, so nobody walks through a seated agent. Each desk has two fixed `slots` for its
@@ -110,8 +116,15 @@ console and the lobby next door. Classic and pixel views show the same state; th
   `BOOT_FRAMES`; on opening the room every console boots at once. **Usage is drawn, not written**: context fill on each monitor's
   bottom bezel (amber, then blinking red before compaction), tokens as cyan bars and cost as amber
   bars on the console (log scale, `paperStack`/`coinStack`). Running subagents show a glyph of what
-  they do (`toolGlyph`: $ command, R read, E edit, S search, W web, A delegate). The lobby uses staggered wood boards, woven rugs under each nook, warm floor lamps and skyline
-  windows; all decor stays behind actors and furniture. Names sit on the
+  they do (`toolGlyph`: $ command, R read, E edit, S search, W web, A delegate). The lobby (`lobbyFloor`): a stone hall
+  with a red runner from the doorway to the partition's head post; each room on its own tiles from
+  `roomFloorTop` (team checkered vinyl with cool ceiling light, club basket-weave oak with warm light
+  and dark edges) behind a threshold strip; a real `partition` wall (steel trim on the team side,
+  brass on the club's); a `plaque` per room in the hall; mats under team sofas, woven rugs under the
+  club's; lamp and bar light pools, a baize glow under billiards. Its wall changes over each room
+  (`lobbyWall`): blue panels with windows, a whiteboard and a corkboard with a clock over the team
+  room; dark wood and brass with paintings, curtained windows and one flickering fireplace over the
+  club. All decor stays behind actors and furniture. Names sit on the
   floor under each chair. Decoration is seeded (`hash`, `rand`) so nothing flickers.
 - **`font.ts`** is a 3×5 bitmap font: uppercase, no accents, unknown glyphs → "?". Add glyphs when
   copy needs them.

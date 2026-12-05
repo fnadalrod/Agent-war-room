@@ -3,7 +3,7 @@ import type { AttentionView, SessionView, SubagentView } from "../../domain/atte
 import { contextLevel, contextRatio, deskName } from "../../domain/attention";
 import { copy } from "../../domain/copy";
 import { drawText, fit, HOURGLASS, textWidth, wrap } from "./font";
-import { type Desk, type Office, type Point, type Prop, type Rect, type Zone, TILE, WALL_ROWS, WAR_WALL_ROWS, feetOf, ringY } from "./office";
+import { type Desk, type LoungeRoom, type Office, type Point, type Prop, type Rect, type Zone, TILE, WALL_ROWS, WAR_WALL_ROWS, feetOf, propWidth, ringY } from "./office";
 import { type Actor, hash, subagentKey } from "./sim";
 import { SEATED_TOP, SOFA_TOP, SPRITE_W, STAND_TOP, blink, blinking, body, drawSprite, lounging, palette, seated, waving } from "./sprites";
 
@@ -109,7 +109,7 @@ export function paintOffice(ctx: CanvasRenderingContext2D, office: Office, st: P
   floor(ctx, office);
   wall(ctx, office, st);
   warRoomBottom(ctx, office, st);
-  loungeRug(ctx, office);
+  lobbyFloor(ctx, office);
   lobbyWall(ctx, office, st);
   arenaFloor(ctx, office, st);
   for (const cell of office.dark) pad(ctx, cell, null, false, false, false);
@@ -145,7 +145,7 @@ export function paintOffice(ctx: CanvasRenderingContext2D, office: Office, st: P
   for (const cell of office.dark) drawables.push({ y: cell.y + 8 + TILE - 2, draw: () => spareConsole(ctx, cell, null, st.frame) });
   for (const prop of office.props) {
     const top = prop.y * TILE;
-    withAlpha(ctx, 0.24, () => rect(ctx, prop.x * TILE + 2, top + 10, prop.kind === "sofa" ? 32 : 15, 5, "#100f1d"));
+    withAlpha(ctx, 0.24, () => rect(ctx, prop.x * TILE + 2, top + 10, propWidth(prop) * TILE - 1, 5, "#100f1d"));
     drawables.push({ y: top + 5, draw: () => propBack(ctx, prop) });
     drawables.push({ y: top + TILE - 2.5, draw: () => propFront(ctx, prop) });
   }
@@ -513,16 +513,130 @@ function warRoomBottom(ctx: CanvasRenderingContext2D, office: Office, st: PaintS
 }
 
 /** The lobby's wall: windows on the night, its sign and the doorway back to the war room. */
+/** A window onto the night skyline (with curtains in the club). */
+function wallWindow(ctx: CanvasRenderingContext2D, x: number, top: number, curtains: boolean) {
+  rect(ctx, x - 2, top + 8, 44, 26, curtains ? "#3a2318" : "#1a2234");
+  rect(ctx, x, top + 10, 40, 22, "#0a1330");
+  rect(ctx, x, top + 23, 40, 9, "#232b48");
+  for (let i = 0; i < 5; i++) {
+    const seed = x * 7 + i;
+    rect(ctx, x + 2 + Math.floor(rand(seed) * 36), top + 12 + Math.floor(rand(seed + 1) * 8), 1, 1, "#9daec7");
+    const bh = 4 + Math.floor(rand(seed + 2) * 8);
+    rect(ctx, x + i * 8, top + 32 - bh, 7, bh, "#10192c");
+    for (let wy = top + 34 - bh; wy < top + 30; wy += 3) {
+      rect(ctx, x + i * 8 + 2, wy, 1, 1, "#c4a174");
+      if (i % 2) rect(ctx, x + i * 8 + 5, wy, 1, 1, "#688b9c");
+    }
+  }
+  rect(ctx, x + 19, top + 10, 2, 22, curtains ? "#5d4131" : "#364057");
+  rect(ctx, x - 2, top + 32, 44, 2, curtains ? "#c9a467" : "#a27a60");
+  rect(ctx, x - 1, top + 34, 42, 2, "#151c2b");
+  if (curtains) {
+    rect(ctx, x - 4, top + 6, 48, 2, "#c9a467");
+    for (const cx of [x - 4, x + 36]) {
+      rect(ctx, cx, top + 8, 8, 26, "#6b2333");
+      rect(ctx, cx + 2, top + 8, 1, 26, "#8b3344");
+      rect(ctx, cx + 5, top + 8, 1, 26, "#4e1824");
+    }
+  }
+}
+
+/** The team room's whiteboard, with a sketch and sticky notes. */
+function wallWhiteboard(ctx: CanvasRenderingContext2D, x: number, top: number) {
+  rect(ctx, x - 2, top + 7, 46, 24, "#8d97a8");
+  rect(ctx, x, top + 9, 42, 20, "#e8edf3");
+  rect(ctx, x + 3, top + 12, 12, 1, "#3b5ba5");
+  rect(ctx, x + 3, top + 15, 8, 1, "#3b5ba5");
+  frameRect(ctx, x + 18, top + 12, 8, 6, "#d97757");
+  rect(ctx, x + 26, top + 15, 6, 1, "#d97757");
+  frameRect(ctx, x + 32, top + 13, 6, 5, "#d97757");
+  rect(ctx, x + 4, top + 20, 5, 5, "#fde68a");
+  rect(ctx, x + 11, top + 21, 5, 5, "#a7f3d0");
+  rect(ctx, x + 2, top + 29, 38, 2, "#6b7586");
+  rect(ctx, x + 8, top + 28, 4, 1, "#3b5ba5");
+  rect(ctx, x + 14, top + 28, 4, 1, "#c8553d");
+}
+
+/** A corkboard of notes and a clock beside it. */
+function wallCork(ctx: CanvasRenderingContext2D, x: number, top: number) {
+  rect(ctx, x - 2, top + 9, 28, 20, "#5d4131");
+  rect(ctx, x, top + 11, 24, 16, "#b98a5a");
+  for (const [nx, ny, color] of [[2, 2, "#fde68a"], [9, 4, "#e8edf3"], [16, 2, "#a7f3d0"], [4, 9, "#fbcfe8"], [13, 10, "#fde68a"]] as const) {
+    rect(ctx, x + nx, top + 11 + ny, 6, 5, color);
+    rect(ctx, x + nx + 2, top + 11 + ny, 1, 1, "#c8553d");
+  }
+  const cx = x + 34;
+  rect(ctx, cx - 1, top + 11, 12, 12, "#1b2230");
+  rect(ctx, cx, top + 12, 10, 10, "#e8edf3");
+  rect(ctx, cx + 5, top + 14, 1, 4, "#1b2230");
+  rect(ctx, cx + 5, top + 17, 3, 1, "#1b2230");
+}
+
+/** A gilt-framed painting in the club, its subject seeded by where it hangs. */
+function wallPainting(ctx: CanvasRenderingContext2D, x: number, top: number, seed: number) {
+  rect(ctx, x - 1, top + 7, 42, 24, "#c9a467");
+  rect(ctx, x, top + 8, 40, 22, "#8a6a3c");
+  rect(ctx, x + 2, top + 10, 36, 18, "#1d2b3a");
+  if (rand(seed) < 0.5) {
+    // A landscape: sky, hills and a sun.
+    rect(ctx, x + 2, top + 10, 36, 9, "#d9a066");
+    rect(ctx, x + 2, top + 19, 36, 9, "#3f5e4a");
+    rect(ctx, x + 8, top + 17, 14, 3, "#4f7558");
+    rect(ctx, x + 26, top + 12, 4, 4, "#f4e1a1");
+  } else {
+    // A portrait: a dark ground and a figure.
+    rect(ctx, x + 2, top + 10, 36, 18, "#2a1c16");
+    rect(ctx, x + 16, top + 12, 8, 7, "#e2b18f");
+    rect(ctx, x + 15, top + 11, 10, 3, "#3a2318");
+    rect(ctx, x + 12, top + 19, 16, 9, "#4a3a6a");
+  }
+  // A picture light above it.
+  rect(ctx, x + 14, top + 5, 12, 2, "#c9a467");
+  withAlpha(ctx, 0.12, () => rect(ctx, x + 6, top + 7, 28, 10, "#ffe6ae"));
+}
+
+/** The club's fireplace, its fire flickering. */
+function wallFireplace(ctx: CanvasRenderingContext2D, x: number, top: number, frame: number) {
+  rect(ctx, x - 4, top + 12, 48, 4, "#d9d2c3");
+  rect(ctx, x - 4, top + 12, 48, 1, "#f4efe4");
+  rect(ctx, x - 2, top + 16, 44, 32, "#8a8173");
+  rect(ctx, x, top + 16, 40, 32, "#a59c8c");
+  rect(ctx, x + 8, top + 24, 24, 24, "#1a120e");
+  rect(ctx, x + 10, top + 26, 20, 22, "#0b0706");
+  const f = frame % 6 < 3 ? 0 : 1;
+  rect(ctx, x + 12, top + 41, 16, 4, "#3a2318");
+  rect(ctx, x + 13 + f, top + 35, 4, 6, "#f59e0b");
+  rect(ctx, x + 19 - f, top + 33, 4, 8, "#fbbf24");
+  rect(ctx, x + 24 + f, top + 36, 3, 5, "#f97316");
+  rect(ctx, x + 20 - f, top + 36, 2, 4, "#fff1c1");
+  withAlpha(ctx, 0.1 + f * 0.03, () => rect(ctx, x - 6, top + 20, 52, 28, "#ffb15c"));
+  // Candlesticks and a clock on the mantel.
+  rect(ctx, x + 2, top + 7, 2, 5, "#c9a467");
+  rect(ctx, x + 2, top + 5, 2, 2, f ? "#fff1c1" : "#fbbf24");
+  rect(ctx, x + 36, top + 7, 2, 5, "#c9a467");
+  rect(ctx, x + 36, top + 5, 2, 2, f ? "#fbbf24" : "#fff1c1");
+  rect(ctx, x + 17, top + 5, 6, 7, "#3a2318");
+  rect(ctx, x + 18, top + 6, 4, 4, "#f4efe4");
+}
+
 function lobbyWall(ctx: CanvasRenderingContext2D, office: Office, st: PaintState) {
   const top = office.bands.lobby.y * TILE;
   const h = WALL_ROWS * TILE;
+  // Over each room, its own wall: steel-blue panels over the team room, dark wood and brass over the club.
+  const clubFrom = (office.lounges.principals.rect.y === office.lounges.team.rect.y ? office.lounges.principals.rect.x - 1 : office.cols) * TILE;
+  const club = (x: number) => x >= clubFrom;
   rect(ctx, 0, top, office.width, h, "#242332");
+  rect(ctx, clubFrom, top, office.width - clubFrom, h, "#2a1f24");
   for (let x = 0; x < office.width; x += 16) {
-    rect(ctx, x, top + 32, 1, 13, "#39303b");
-    rect(ctx, x + 2, top + 34, 12, 9, "#2e2834");
+    const premium = club(x);
+    rect(ctx, x, top + 32, 1, 13, premium ? "#3d2a22" : "#39303b");
+    rect(ctx, x + 2, top + 34, 12, 9, premium ? "#4a3226" : "#2e3442");
+    if (premium) rect(ctx, x + 3, top + 35, 10, 1, "#5d4131");
   }
   rect(ctx, 0, top + 31, office.width, 1, "#80604f");
-  // The sign, then windows with a few stars.
+  rect(ctx, clubFrom, top + 31, office.width - clubFrom, 1, "#c9a467");
+  // The sign, then each room's wall pieces: windows, a whiteboard, a corkboard and a clock over the
+  // team room; paintings, curtained windows and a fireplace over the club.
   const sign = copy.pixel.lobbySign;
   const sw = textWidth(sign) + 8;
   const dx = office.lobbyDoor.x * TILE;
@@ -530,24 +644,27 @@ function lobbyWall(ctx: CanvasRenderingContext2D, office: Office, st: PaintState
   // Keep clear of the doorway and its sign over it.
   const clearFrom = Math.min(dx - 4, dx + TILE / 2 - Math.floor(textWidth(back) / 2) - 4);
   const clearTo = Math.max(dx + TILE + 4, dx + TILE / 2 + Math.ceil(textWidth(back) / 2) + 4);
+  let teamSlot = 0;
+  let clubSlot = 0;
+  let fireplace = false;
   for (let x = sw + 24; x + 40 < office.width; x += 72) {
     if (x + 42 > clearFrom && x - 2 < clearTo) continue;
-    rect(ctx, x - 2, top + 8, 44, 26, "#1a2234");
-    rect(ctx, x, top + 10, 40, 22, "#0a1330");
-    rect(ctx, x, top + 23, 40, 9, "#232b48");
-    for (let i = 0; i < 5; i++) {
-      const seed = x * 7 + i;
-      rect(ctx, x + 2 + Math.floor(rand(seed) * 36), top + 12 + Math.floor(rand(seed + 1) * 8), 1, 1, "#9daec7");
-      const bh = 4 + Math.floor(rand(seed + 2) * 8);
-      rect(ctx, x + i * 8, top + 32 - bh, 7, bh, "#10192c");
-      for (let wy = top + 34 - bh; wy < top + 30; wy += 3) {
-        rect(ctx, x + i * 8 + 2, wy, 1, 1, "#c4a174");
-        if (i % 2) rect(ctx, x + i * 8 + 5, wy, 1, 1, "#688b9c");
-      }
+    // Pieces never straddle the two walls.
+    if (x < clubFrom && x + 44 > clubFrom) continue;
+    if (club(x)) {
+      const piece = !fireplace && clubSlot === 1 ? "fireplace" : (["painting", "window", "painting"] as const)[clubSlot % 3];
+      if (piece === "fireplace") fireplace = true;
+      clubSlot++;
+      if (piece === "fireplace") wallFireplace(ctx, x, top, st.frame);
+      else if (piece === "painting") wallPainting(ctx, x, top, x);
+      else wallWindow(ctx, x, top, true);
+    } else {
+      const piece = (["window", "whiteboard", "window", "cork"] as const)[teamSlot % 4];
+      teamSlot++;
+      if (piece === "whiteboard") wallWhiteboard(ctx, x, top);
+      else if (piece === "cork") wallCork(ctx, x, top);
+      else wallWindow(ctx, x, top, false);
     }
-    rect(ctx, x + 19, top + 10, 2, 22, "#364057");
-    rect(ctx, x - 2, top + 32, 44, 2, "#a27a60");
-    rect(ctx, x - 1, top + 34, 42, 2, "#151c2b");
   }
   rect(ctx, 8, top + 4, sw, 9, "#050a14");
   frameRect(ctx, 8, top + 4, sw, 9, "#fbbf24");
@@ -662,49 +779,59 @@ function sign(ctx: CanvasRenderingContext2D, office: Office, zone: Zone, scale: 
   drawText(ctx, count, x + 8 + textWidth(name, px), ty, UI.cyanDim, px);
 }
 
-function loungeRug(ctx: CanvasRenderingContext2D, office: Office) {
+/**
+ * The lobby's floors: a stone hall under its wall with a runner from the war room's doorway, then
+ * each room on its own tiles (the team room's checkered vinyl, the club's oak parquet) behind a
+ * threshold, a real partition between them, a plaque at each entrance, rugs and pools of light.
+ */
+function lobbyFloor(ctx: CanvasRenderingContext2D, office: Office) {
   const top = (office.bands.lobby.y + WALL_ROWS) * TILE;
   const bottom = (office.bands.lobby.y + office.bands.lobby.h) * TILE;
-  // Warm, staggered oak boards. All grain is seeded, never animated.
-  rect(ctx, 0, top, office.width, bottom - top, "#302a32");
-  for (let y = top; y < bottom; y += 8) {
-    const row = (y - top) / 8;
-    for (let x = -((row % 2) * 24); x < office.width; x += 48) {
-      const seed = x * 17 + row * 31;
-      rect(ctx, x + 1, y + 1, 47, 7, ["#393039", "#3d333a", "#352e36"][Math.floor(rand(seed) * 3)]);
-      rect(ctx, x + 4, y + 3, 14 + Math.floor(rand(seed + 1) * 22), 1, "#443740");
-      rect(ctx, x + 30, y + 6, 10, 1, "#302a32");
+  const { team, principals } = office.lounges;
+
+  // The hall: honed stone slabs with a faint seeded vein.
+  rect(ctx, 0, top, office.width, bottom - top, "#20232c");
+  for (let y = top; y < bottom; y += TILE) {
+    for (let x = 0; x < office.width; x += TILE) {
+      const seed = x * 13 + y * 7;
+      rect(ctx, x + 1, y + 1, TILE - 1, TILE - 1, (x / TILE + y / TILE) % 2 ? "#2b2f3a" : "#30343f");
+      rect(ctx, x + 1, y + 1, TILE - 2, 1, "#3a3f4b");
+      if (rand(seed) < 0.35) {
+        const vx = x + 2 + Math.floor(rand(seed + 1) * 9);
+        rect(ctx, vx, y + 4, 3, 1, "#383c48");
+        rect(ctx, vx + 3, y + 5, 2, 1, "#383c48");
+        rect(ctx, vx + 5, y + 6, 2, 1, "#363a46");
+      }
     }
   }
-  rect(ctx, 0, top, office.width, 3, "#171d2b");
-  rect(ctx, 0, top + 3, office.width, 1, "#66504b");
-  for (const room of Object.values(office.lounges)) {
-    const { x, y, w, h } = room.rect;
-    if (!room.premium) {
-      rect(ctx, x * TILE, y * TILE, w * TILE, h * TILE, "#242c36");
-      for (let row = y; row < y + h; row++) rect(ctx, x * TILE, row * TILE, w * TILE, 1, "#303945");
-    } else {
-      frameRect(ctx, x * TILE + 3, y * TILE + 3, w * TILE - 6, h * TILE - 6, "#a5814f");
-    }
-    const label = room.premium ? copy.pixel.principalLounge : copy.pixel.teamLounge;
-    rect(ctx, x * TILE + 5, y * TILE + 7, w * TILE - 10, 13, room.premium ? "#201a24" : "#1b222b");
-    drawText(ctx, fit(label, w * TILE - 20), x * TILE + 10, y * TILE + 11, room.premium ? "#e5c88d" : "#a6b7c6");
-  }
-  const left = office.lounges.team.rect;
-  const right = office.lounges.principals.rect;
-  if (left.y === right.y) {
-    rect(ctx, (right.x - 1) * TILE + 3, (left.y + 2) * TILE, TILE - 6, (left.h - 2) * TILE, "#111925");
-    rect(ctx, (right.x - 1) * TILE + 5, (left.y + 2) * TILE, 2, (left.h - 2) * TILE, "#796449");
-  } else {
-    rect(ctx, (left.x + 2) * TILE, (right.y - 1) * TILE + 3, (left.w - 2) * TILE, TILE - 6, "#111925");
-  }
-  // A woven rug defines each premium seating nook. The team room stays restrained.
+
+  for (const room of [team, principals]) roomFloor(ctx, room);
+
+  // A runner from the doorway down the hall, to where the rooms part.
+  const door = office.lobbyDoor.x * TILE;
+  const runnerEnd = Math.min(team.rect.y, principals.rect.y) * TILE + 2 * TILE;
+  rect(ctx, door + 1, top, TILE - 2, runnerEnd - top, "#5b2a33");
+  rect(ctx, door + 1, top, 1, runnerEnd - top, "#a5814f");
+  rect(ctx, door + TILE - 2, top, 1, runnerEnd - top, "#a5814f");
+  for (let y = top + 3; y < runnerEnd - 2; y += 6) rect(ctx, door + 6, y, 4, 2, "#7a3a44");
+  rect(ctx, door + 1, runnerEnd - 2, TILE - 2, 2, "#a5814f");
+
+  partition(ctx, office);
+  for (const room of [team, principals]) plaque(ctx, room);
+
+  // Woven rugs under the club's seating nooks; a plain round mat under the team room's sofas.
   for (const prop of office.props) {
-    if (prop.kind !== "sofa" || !prop.premium) continue;
+    if (prop.kind !== "sofa") continue;
     const x = prop.x * TILE - 6;
     const y = prop.y * TILE - 7;
     const w = 4 * TILE + 10;
     const h = 4 * TILE + 4;
+    if (!prop.premium) {
+      rect(ctx, x + 4, y + 6, w - 8, h - 12, "#2c4a52");
+      rect(ctx, x + 6, y + 4, w - 12, h - 8, "#2c4a52");
+      frameRect(ctx, x + 8, y + 8, w - 16, h - 16, "#3c6670");
+      continue;
+    }
     const warm = (prop.x + prop.y) % 2 === 0;
     const edge = warm ? "#956658" : "#537578";
     const fill = warm ? "#533d42" : "#2b464e";
@@ -715,9 +842,7 @@ function loungeRug(ctx: CanvasRenderingContext2D, office: Office) {
     for (let rx = x + 8; rx < x + w - 6; rx += 6) {
       rect(ctx, rx, y - 2, 1, 2, edge);
       rect(ctx, rx, y + h, 1, 2, edge);
-      rect(ctx, rx, y + h - 9, 2, 1, edge);
     }
-    // Small cross stitches, with low contrast behind the furniture.
     withAlpha(ctx, 0.2, () => {
       for (let rx = x + 10; rx < x + w - 8; rx += 12) {
         for (let ry = y + 12; ry < y + h - 8; ry += 12) {
@@ -727,16 +852,131 @@ function loungeRug(ctx: CanvasRenderingContext2D, office: Office) {
       }
     });
   }
-  // Pools of lamplight stay on the floor, behind furniture and people.
+  // A green baize glow under billiards, lamplight on the floor.
   for (const prop of office.props) {
-    if (prop.kind !== "lamp") continue;
-    withAlpha(ctx, 0.07, () => {
-      rect(ctx, prop.x * TILE - 8, prop.y * TILE - 4, 32, 28, "#ffd18a");
-      rect(ctx, prop.x * TILE - 3, prop.y * TILE, 22, 19, "#ffd18a");
-    });
+    const x = prop.x * TILE;
+    const y = prop.y * TILE;
+    if (prop.kind === "lamp" || prop.kind === "bar") {
+      withAlpha(ctx, 0.08, () => {
+        rect(ctx, x - 8, y - 4, propWidth(prop) * TILE + 16, 28, "#ffd18a");
+        rect(ctx, x - 3, y, propWidth(prop) * TILE + 6, 19, "#ffd18a");
+      });
+    }
+    if (prop.kind === "billiards") withAlpha(ctx, 0.1, () => rect(ctx, x - 6, y - 6, 2 * TILE + 12, TILE + 14, "#5fd38d"));
   }
   rect(ctx, 0, bottom - 5, office.width, 5, "#171d2b");
   rect(ctx, 0, bottom - 5, office.width, 1, "#66504b");
+}
+
+/** Where a room's own floor starts: under the two rows where people cross between rooms. */
+const roomFloorTop = (room: LoungeRoom) => (room.rect.y + 2) * TILE;
+
+function roomFloor(ctx: CanvasRenderingContext2D, room: LoungeRoom) {
+  const x0 = room.rect.x * TILE;
+  const y0 = roomFloorTop(room);
+  const x1 = (room.rect.x + room.rect.w) * TILE;
+  const y1 = (room.rect.y + room.rect.h) * TILE;
+  if (!room.premium) {
+    // Checkered vinyl, with a sheen line on every light tile.
+    for (let y = y0; y < y1; y += 8) {
+      for (let x = x0; x < x1; x += 8) {
+        const light = ((x - x0) / 8 + (y - y0) / 8) % 2 === 0;
+        rect(ctx, x, y, 8, 8, light ? "#2d3a46" : "#232d38");
+        if (light) rect(ctx, x + 1, y + 1, 3, 1, "#3a4958");
+      }
+    }
+    // Cool ceiling lights.
+    for (let y = y0 + 24; y < y1 - 8; y += 5 * TILE) {
+      for (let x = x0 + 40; x < x1 - 16; x += 6 * TILE) {
+        withAlpha(ctx, 0.05, () => {
+          rect(ctx, x - 24, y - 12, 48, 24, "#a5e3ff");
+          rect(ctx, x - 14, y - 18, 28, 36, "#a5e3ff");
+        });
+      }
+    }
+    rect(ctx, x0, y0, x1 - x0, 2, "#4a5868");
+  } else {
+    // Oak parquet in a basket weave: pairs of boards turning every square.
+    for (let y = y0; y < y1; y += 8) {
+      for (let x = x0; x < x1; x += 8) {
+        const across = ((x - x0) / 8 + (y - y0) / 8) % 2 === 0;
+        const tone = (k: number) => ["#4a3428", "#53392b", "#45302a"][Math.floor(rand(x * 3 + y * 5 + k) * 3)];
+        if (across) {
+          rect(ctx, x, y, 8, 4, tone(0));
+          rect(ctx, x, y + 4, 8, 4, tone(1));
+          rect(ctx, x, y + 3, 8, 1, "#2f2019");
+          rect(ctx, x + 1, y, 5, 1, "#5d4131");
+        } else {
+          rect(ctx, x, y, 4, 8, tone(0));
+          rect(ctx, x + 4, y, 4, 8, tone(1));
+          rect(ctx, x + 3, y, 1, 8, "#2f2019");
+          rect(ctx, x, y + 1, 1, 5, "#5d4131");
+        }
+      }
+    }
+    // Warm light, darker towards the walls.
+    for (let y = y0 + 24; y < y1 - 8; y += 5 * TILE) {
+      for (let x = x0 + 40; x < x1 - 16; x += 6 * TILE) {
+        withAlpha(ctx, 0.06, () => {
+          rect(ctx, x - 26, y - 12, 52, 24, "#ffcf8a");
+          rect(ctx, x - 16, y - 18, 32, 36, "#ffcf8a");
+        });
+      }
+    }
+    withAlpha(ctx, 0.25, () => {
+      rect(ctx, x0, y0, 4, y1 - y0, "#120c0a");
+      rect(ctx, x1 - 4, y0, 4, y1 - y0, "#120c0a");
+    });
+    rect(ctx, x0, y0, x1 - x0, 2, "#a5814f");
+    rect(ctx, x0, y0 + 2, x1 - x0, 1, "#5d4131");
+  }
+}
+
+/** The wall between the rooms, from where people cross down to the bottom, with a post at its head. */
+function partition(ctx: CanvasRenderingContext2D, office: Office) {
+  const { team, principals } = office.lounges;
+  if (team.rect.y === principals.rect.y) {
+    const x = (principals.rect.x - 1) * TILE + 3;
+    const y0 = roomFloorTop(team);
+    const y1 = (team.rect.y + team.rect.h) * TILE;
+    rect(ctx, x + 1, y0, 10, y1 - y0, "#0d1119");
+    rect(ctx, x, y0 - 6, 10, y1 - y0 + 6, "#262c3b");
+    rect(ctx, x, y0 - 6, 10, 2, "#4b5568");
+    rect(ctx, x, y0 - 6, 1, y1 - y0 + 6, "#39425a");
+    rect(ctx, x + 9, y0 - 6, 1, y1 - y0 + 6, "#151a26");
+    // Brass trim on the club's side, a steel one on the team room's.
+    rect(ctx, x + 10, y0, 1, y1 - y0, "#a5814f");
+    rect(ctx, x - 1, y0, 1, y1 - y0, "#5c6b7a");
+    // The head post, where the hall splits.
+    rect(ctx, x - 2, y0 - 10, 14, 6, "#4b5568");
+    rect(ctx, x - 2, y0 - 10, 14, 1, "#7c879c");
+    rect(ctx, x + 2, y0 - 8, 2, 2, "#22d3ee");
+    rect(ctx, x + 6, y0 - 8, 2, 2, "#fbbf24");
+  } else {
+    const y = (principals.rect.y - 1) * TILE + 4;
+    const x0 = (team.rect.x + 2) * TILE;
+    const x1 = (team.rect.x + team.rect.w) * TILE;
+    rect(ctx, x0, y + 2, x1 - x0, 10, "#0d1119");
+    rect(ctx, x0, y - 4, x1 - x0, 10, "#262c3b");
+    rect(ctx, x0, y - 4, x1 - x0, 2, "#4b5568");
+    rect(ctx, x0, y + 5, x1 - x0, 1, "#a5814f");
+    rect(ctx, x0 - 4, y - 6, 6, 14, "#4b5568");
+  }
+}
+
+/** The room's name on a plaque at its entrance: brushed steel for the team, wood and brass for the club. */
+function plaque(ctx: CanvasRenderingContext2D, room: LoungeRoom) {
+  const { x, y, w } = room.rect;
+  const label = fit(room.premium ? copy.pixel.principalLounge : copy.pixel.teamLounge, w * TILE - 24);
+  const pw = textWidth(label) + 14;
+  const px = x * TILE + Math.floor((w * TILE - pw) / 2);
+  const py = y * TILE + 3;
+  rect(ctx, px + 1, py + 2, pw, 11, "#0b0e15");
+  rect(ctx, px, py, pw, 11, room.premium ? "#2a1c16" : "#1b222b");
+  frameRect(ctx, px, py, pw, 11, room.premium ? "#c9a467" : "#5c6b7a");
+  rect(ctx, px + 2, py + 2, 1, 1, room.premium ? "#f3d9a0" : "#a6b7c6");
+  rect(ctx, px + pw - 3, py + 2, 1, 1, room.premium ? "#f3d9a0" : "#a6b7c6");
+  drawText(ctx, label, px + 7, py + 3, room.premium ? "#e5c88d" : "#a6b7c6");
 }
 
 // ---------- Furniture ----------
@@ -1038,6 +1278,125 @@ function propBack(ctx: CanvasRenderingContext2D, prop: Prop) {
       rect(ctx, x + 6, y + 2, 4, 4, "#e8e1d0");
       rect(ctx, x + 10, y + 2, 2, 3, "#b7afa0");
       rect(ctx, x + 4, y + 7, 8, 2, "#0b0f19");
+      break;
+    case "counter":
+      // Kitchen counter: cabinets, a laminate top, the coffee machine, mugs and a sink.
+      rect(ctx, x + 1, y - 1, 30, 14, "#1b2230");
+      rect(ctx, x + 1, y + 3, 30, 10, "#4f5d6e");
+      for (let d = 0; d < 3; d++) {
+        rect(ctx, x + 2 + d * 10, y + 4, 9, 8, "#5e6d7f");
+        rect(ctx, x + 6 + d * 10, y + 7, 2, 1, "#c8d1dc");
+      }
+      rect(ctx, x, y - 2, 32, 5, "#c9ced6");
+      rect(ctx, x, y - 2, 32, 1, "#eef1f5");
+      rect(ctx, x, y + 2, 32, 1, "#8a94a3");
+      rect(ctx, x + 2, y - 12, 9, 11, "#222a38");
+      rect(ctx, x + 3, y - 11, 7, 3, "#3b4659");
+      rect(ctx, x + 4, y - 10, 2, 1, UI.cyan);
+      rect(ctx, x + 5, y - 6, 3, 3, "#0b0f19");
+      rect(ctx, x + 5, y - 4, 3, 2, "#e8e1d0");
+      rect(ctx, x + 13, y - 4, 3, 3, "#d97757");
+      rect(ctx, x + 16, y - 3, 1, 1, "#d97757");
+      rect(ctx, x + 19, y - 4, 3, 3, "#60a5fa");
+      rect(ctx, x + 24, y - 2, 7, 3, "#8a94a3");
+      rect(ctx, x + 25, y - 1, 5, 1, "#3b4659");
+      rect(ctx, x + 27, y - 6, 1, 4, "#c8d1dc");
+      rect(ctx, x + 26, y - 6, 3, 1, "#c8d1dc");
+      break;
+    case "fridge":
+      rect(ctx, x + 2, y - 15, 13, 28, "#141924");
+      rect(ctx, x + 1, y - 16, 13, 28, "#d9dee6");
+      rect(ctx, x + 11, y - 16, 3, 28, "#a9b3c2");
+      rect(ctx, x + 1, y - 16, 13, 1, "#f5f7fa");
+      rect(ctx, x + 1, y - 6, 13, 1, "#8d97a8");
+      rect(ctx, x + 10, y - 13, 1, 5, "#6b7586");
+      rect(ctx, x + 10, y - 3, 1, 8, "#6b7586");
+      // Magnets and a note.
+      rect(ctx, x + 3, y - 12, 2, 2, "#f87171");
+      rect(ctx, x + 6, y - 1, 3, 4, "#fde68a");
+      rect(ctx, x + 4, y + 4, 2, 2, "#34d399");
+      break;
+    case "vending":
+      rect(ctx, x + 2, y - 15, 13, 28, "#141924");
+      rect(ctx, x + 1, y - 16, 14, 28, "#8b2a3a");
+      rect(ctx, x + 1, y - 16, 14, 1, "#c4495c");
+      rect(ctx, x + 2, y - 14, 9, 17, "#0f1726");
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 3; col++) {
+          rect(ctx, x + 3 + col * 3, y - 13 + row * 4, 2, 3, ["#fbbf24", "#34d399", "#60a5fa", "#f472b6"][(row + col) % 4]);
+        }
+        rect(ctx, x + 2, y - 10 + row * 4, 9, 1, "#2a3548");
+      }
+      withAlpha(ctx, 0.25, () => rect(ctx, x + 2, y - 14, 2, 17, "#ffffff"));
+      rect(ctx, x + 12, y - 12, 2, 3, "#fbbf24");
+      rect(ctx, x + 12, y - 6, 2, 1, "#0b0f19");
+      rect(ctx, x + 3, y + 5, 8, 3, "#0b0f19");
+      break;
+    case "foosball": {
+      // Seen from above: the pitch between its rails, rods across with a player each side.
+      rect(ctx, x + 3, y + 12, 3, 2, "#141924");
+      rect(ctx, x + 26, y + 12, 3, 2, "#141924");
+      rect(ctx, x + 1, y, 30, 12, "#6b4a35");
+      rect(ctx, x + 1, y, 30, 1, "#a87a55");
+      rect(ctx, x + 3, y + 2, 26, 8, "#2f8a4f");
+      rect(ctx, x + 16, y + 2, 1, 8, "#9be0b5");
+      rect(ctx, x + 3, y + 5, 1, 2, "#e6f5ea");
+      rect(ctx, x + 28, y + 5, 1, 2, "#e6f5ea");
+      for (const [rx, team] of [[7, "#f87171"], [12, "#60a5fa"], [20, "#f87171"], [25, "#60a5fa"]] as const) {
+        rect(ctx, x + rx, y - 2, 1, 16, "#c8d1dc");
+        rect(ctx, x + rx - 1, y + 3, 3, 2, team);
+        rect(ctx, x + rx - 1, y + 7, 3, 2, team);
+        rect(ctx, x + rx - 1, y - 3, 3, 2, "#1b2230");
+      }
+      rect(ctx, x + 14, y + 5, 2, 2, "#ffffff");
+      break;
+    }
+    case "bar":
+      // Back shelf of bottles over a dark wood counter with a marble top and a brass foot rail.
+      rect(ctx, x + 1, y - 15, 30, 10, "#24160f");
+      rect(ctx, x + 1, y - 9, 30, 1, "#a5814f");
+      for (let b = 0; b < 9; b++) {
+        const color = ["#7fb069", "#c8553d", "#e9c46a", "#5b8e7d", "#b5838d", "#a3c4f3"][b % 6];
+        const bh = 4 + (b % 3);
+        rect(ctx, x + 3 + b * 3, y - 9 - bh, 2, bh, color);
+        rect(ctx, x + 3 + b * 3, y - 10 - bh, 1, 1, "#f3e9d2");
+      }
+      rect(ctx, x + 1, y - 1, 30, 14, "#3a2318");
+      for (let d = 0; d < 3; d++) rect(ctx, x + 3 + d * 10, y + 4, 7, 7, "#4b2e20");
+      rect(ctx, x, y - 3, 32, 4, "#d9d2c3");
+      rect(ctx, x, y - 3, 32, 1, "#f4efe4");
+      rect(ctx, x + 7, y - 6, 2, 3, "#e9c46a");
+      rect(ctx, x + 20, y - 5, 3, 2, "#f4efe4");
+      rect(ctx, x, y + 11, 32, 1, "#c9a467");
+      break;
+    case "billiards":
+      // Wooden rails, green felt with its pockets, a few balls and a cue.
+      rect(ctx, x + 3, y + 12, 3, 2, "#141924");
+      rect(ctx, x + 26, y + 12, 3, 2, "#141924");
+      rect(ctx, x, y - 1, 32, 14, "#4a2c1c");
+      rect(ctx, x, y - 1, 32, 1, "#7a4c32");
+      rect(ctx, x + 2, y + 1, 28, 10, "#1f6b45");
+      rect(ctx, x + 3, y + 2, 26, 1, "#2a8a5a");
+      for (const [px, py] of [[2, 1], [15, 1], [28, 1], [2, 9], [15, 9], [28, 9]] as const) rect(ctx, x + px, y + py, 2, 2, "#0b0f19");
+      rect(ctx, x + 8, y + 5, 2, 2, "#f4efe4");
+      rect(ctx, x + 20, y + 4, 2, 2, "#e9c46a");
+      rect(ctx, x + 22, y + 6, 2, 2, "#c8553d");
+      rect(ctx, x + 19, y + 7, 2, 2, "#3b5ba5");
+      rect(ctx, x + 4, y + 7, 12, 1, "#d8b384");
+      rect(ctx, x + 3, y + 7, 1, 1, "#3a2318");
+      break;
+    case "globe":
+      rect(ctx, x + 4, y + 10, 9, 3, "#2a1c16");
+      rect(ctx, x + 8, y + 2, 1, 9, "#7a4c32");
+      rect(ctx, x + 3, y - 11, 11, 11, "#2f5f8a");
+      rect(ctx, x + 4, y - 12, 9, 13, "#2f5f8a");
+      rect(ctx, x + 5, y - 9, 4, 3, "#5a9a63");
+      rect(ctx, x + 9, y - 5, 3, 4, "#5a9a63");
+      rect(ctx, x + 5, y - 3, 2, 2, "#5a9a63");
+      rect(ctx, x + 5, y - 10, 2, 1, "#9cc7e8");
+      rect(ctx, x + 2, y - 7, 1, 7, "#c9a467");
+      rect(ctx, x + 14, y - 7, 1, 7, "#c9a467");
+      rect(ctx, x + 3, y, 11, 1, "#c9a467");
       break;
     case "cooler":
       rect(ctx, x + 4, y - 12, 8, 9, "#67c7ea");
