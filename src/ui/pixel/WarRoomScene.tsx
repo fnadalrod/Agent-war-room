@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WarRoomStore } from "../../application/warRoomStore";
-import { agentName, closedSessions, providerName, roomHome, usageLabel, type SessionView, type WarRoomView } from "../../domain/attention";
+import { agentName, providerName, roomHome, usageLabel, type SessionView, type WarRoomView } from "../../domain/attention";
 import { copy } from "../../domain/copy";
-import { usePreference } from "../useStore";
 import { ClosedShelf } from "./ClosedShelf";
 import { DeskMenu } from "./DeskMenu";
 import {
@@ -19,13 +18,18 @@ import {
   fitViewport,
   zoneAtPoint,
 } from "./office";
-import { boardEntryAt, lobbyCount, paintOffice, subagentOf } from "./paint";
+import { boardEntryAt, paintOffice, subagentOf } from "./paint";
 import { type Actor, goals, step } from "./sim";
 
 type Props = {
   view: WarRoomView;
   store: WarRoomStore;
   showArchived: boolean;
+  /** The room on show (the sidebar picks it); the closed shelf lies over the war room. */
+  room: RoomName;
+  showClosed: boolean;
+  /** Walking through the doorway changes the room. */
+  onRoom: (room: RoomName) => void;
   selectedId: string | null;
   selectedAgent: string | null;
   /** Show a repo's sessions in the classic view (from its cabinet of closed ones). */
@@ -34,7 +38,6 @@ type Props = {
 
 const FPS = 20;
 
-const ROOMS = ["war", "lobby"] as const;
 
 type SceneHit = { kind: "session"; hit: Hit } | { kind: "cabinet"; zone: Zone } | { kind: "door" };
 
@@ -70,7 +73,7 @@ function hitTest(office: Office, actors: Map<string, Actor>, p: Point): Hit | nu
 }
 
 /** The office in pixel art. Click: preview; double click: go to the session. */
-export function WarRoomScene({ view, store, showArchived, selectedId, selectedAgent, onShowRepo }: Props) {
+export function WarRoomScene({ view, store, showArchived, room, showClosed, onRoom, selectedId, selectedAgent, onShowRepo }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -85,9 +88,6 @@ export function WarRoomScene({ view, store, showArchived, selectedId, selectedAg
   const actors = useRef(new Map<string, Actor>());
   // When each session's console lit up, so it boots once rather than on every relayout.
   const litAt = useRef(new Map<string, number>());
-  const [room, setRoom] = usePreference<RoomName>("awr.pixelRoom", "war", ROOMS);
-  // The list of closed sessions, over the room (the canvas keeps its size and nobody is re-seated).
-  const [showClosed, setShowClosed] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; hit: Hit } | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
 
@@ -101,8 +101,6 @@ export function WarRoomScene({ view, store, showArchived, selectedId, selectedAg
   const band = office.bands[room];
   // A crowd too tall even at the smallest scale scrolls instead of shrinking to an unreadable stamp.
   const fitted = fitViewport(office.width * scale, band.h * TILE * scale, available.width, scrolls ? Infinity : available.height);
-  // The room tabs line up with the canvas's left edge when it is centred narrower than the stage.
-  const inset = Math.max(0, Math.floor((available.width - fitted.width) / 2));
   const live = useRef({ office, scale, band, selectedId, selectedAgent, hovered: null as Hit | null, cabinet: null as string | null, door: false });
   live.current = {
     office,
@@ -189,28 +187,14 @@ export function WarRoomScene({ view, store, showArchived, selectedId, selectedAg
   const at = (e: React.MouseEvent) => sceneHit(office, room, actors.current, pointOf(e));
   const zoneAt = (e: React.MouseEvent) => (room === "war" ? zoneAtPoint(office, pointOf(e)) : null);
   const switchRoom = (to: RoomName) => {
-    setShowClosed(false);
-    setRoom(to);
+    onRoom(to);
     setHovered(null);
     setMenu(null);
   };
-  const resting = lobbyCount(office);
-  const closedCount = closedSessions(view).reduce((n, g) => n + g.sessions.length, 0);
 
   return (
     <div className="pixel-room">
       <div className="pixel-stage" ref={box}>
-        <div className="segmented pixel-rooms" role="group" aria-label={copy.pixel.rooms} style={{ marginLeft: inset }}>
-          <button aria-pressed={!showClosed && room === "war"} onClick={() => switchRoom("war")}>
-            {copy.pixel.warRoom}
-          </button>
-          <button aria-pressed={!showClosed && room === "lobby"} onClick={() => switchRoom("lobby")} title={copy.pixel.lobbyTitle}>
-            {copy.pixel.lobby} <span className="muted">{resting}</span>
-          </button>
-          <button aria-pressed={showClosed} onClick={() => setShowClosed(!showClosed)} title={copy.pixel.closedTitle}>
-            {copy.pixel.closed} <span className="muted">{closedCount}</span>
-          </button>
-        </div>
         {showClosed && <ClosedShelf view={view} store={store} />}
         <div className="pixel-viewport" ref={viewport} data-scrolls={scrolls}>
           <canvas
@@ -321,6 +305,8 @@ function roomWidth(stage: HTMLElement): number {
   if (!content) return stage.clientWidth;
   const css = getComputedStyle(content);
   const padding = parseFloat(css.paddingLeft) + parseFloat(css.paddingRight);
-  const stageLeft = stage.getBoundingClientRect().left - content.getBoundingClientRect().left - parseFloat(css.paddingLeft);
-  return document.documentElement.clientWidth - padding - Math.max(0, stageLeft) * 2;
+  const box = content.getBoundingClientRect();
+  const stageLeft = stage.getBoundingClientRect().left - box.left - parseFloat(css.paddingLeft);
+  // From the content's left edge (the sidebar is never the room's) to the window's right one.
+  return document.documentElement.clientWidth - box.left - padding - Math.max(0, stageLeft) * 2;
 }

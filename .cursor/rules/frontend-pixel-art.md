@@ -9,10 +9,10 @@ console and the lobby next door. Classic and pixel views show the same state; th
 - **War room and divided lobby.** `layoutOffice` stacks the war room (`bands.war`) and, under its bottom
   wall, the lobby (`bands.lobby`, its own wall, then the crew lounge). The lobby fills the window; the
   war room ends one spare tier past the last one in use (no acres of empty floor, so it can take a
-  larger scale), and the canvas sits right under the room tabs. The only
+  larger scale), and the canvas sits right at the top of the content. The only
   way between them is `lobbyDoor`, a walkable tile of the war room's bottom wall. The scene shows one
-  band at a time (tabs "War room | Lobby n", remembered in `awr.pixelRoom`; clicking the doorway,
-  `doorwayAtPoint`, switches). A third tab, **Closed n**, lays `ClosedShelf` over the room (the canvas
+  band at a time, chosen in the sidebar (`room`/`onRoom` props; the app keeps it as `awr.place`;
+  clicking the doorway, `doorwayAtPoint`, switches). The sidebar's **Closed n** lays `ClosedShelf` over the room (the canvas
   keeps its size): every closed, undismissed session by repo (`closedSessions`, latest closed first)
   with resume (app or Warp, keeping its model and effort: `resumeOptions`), preview and dismiss: the canvas is the band's height and the transform shifts it up, so the
   sim and hit tests keep working in office coordinates. Idle agents walk down through the doorway. Inside the lobby, a partition separates a restrained
@@ -28,7 +28,8 @@ console and the lobby next door. Classic and pixel views show the same state; th
   of a shrunk square; only when even scale 2 is too tall does the view shrink, and past `MIN_SHRINK`
   it `scrolls` instead (full width less `SCROLLBAR`, the viewport scrolls down; the desk menu stays in
   view). Otherwise `fitViewport` contains the whole room in both axes (including the border), centring
-  it without document scrolling; the room tabs line up with the canvas's left edge. Hit tests use the fitted canvas content bounds.
+  it without document scrolling. `roomWidth` measures from the content's left edge (the sidebar is
+  never the room's). Hit tests use the fitted canvas content bounds.
 - **Logical pixels.** The art is drawn in low-resolution logical pixels (office width = that width /
   scale, scale 2–4: at most `pixelScale` for the width, lower if the height needs it); the canvas has one pixel per CSS pixel and `setTransform(scale)`
   blows the art up. Integer rects only; no smoothing. Names under the chairs use a finer font pixel

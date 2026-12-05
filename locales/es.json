@@ -137,13 +137,10 @@
       "next": "Siguiente",
       "next_title": "Ir a lo que más lleva esperándote (también: agent-war-room --next)",
       "nothing_waiting": "Nada te está esperando",
-      "today": "Hoy {tokens} · {cost}",
       "today_title": "Tokens y coste estimado a precio de API de todas las sesiones de hoy",
       "summary": "Resumen",
       "all_seen": "Todo visto",
-      "view": "Vista",
       "classic": "Clásica",
-      "war_room": "War Room",
       "archived": "Despedidas",
       "agents": "Agentes",
       "agents_title": "Qué agentes sigue la war room, y sus hooks",
@@ -229,17 +226,13 @@
     },
     "filters": {
       "label": "Filtros",
-      "repos": "Repos",
       "model": "Modelo",
       "skills": "Skills",
       "sessions_shown": "{shown} de {total} sesiones",
       "clear": "Quitar filtros",
       "effort_title": "Esfuerzo {value}",
       "skill_title": "{source} · la lanzó {who}",
-      "show": "Filtros",
-      "active_one": "{n} activo",
-      "active_other": "{n} activos",
-      "collapse": "Ocultar filtros"
+      "show": "Filtros"
     },
     "detail": {
       "label": "Vista previa: {title}",
@@ -368,7 +361,6 @@
       "principal_lounge": "CLUB PRINCIPALES",
       "lobby_sign": "LOBBY",
       "war_sign": "SALA DE GUERRA",
-      "rooms": "Salas",
       "war_room": "Sala de guerra",
       "lobby": "Lobby",
       "lobby_title": "Aquí descansan los agentes desocupados",
@@ -388,6 +380,13 @@
       "codex": "Codex",
       "cursor": "Cursor",
       "antigravity": "Antigravity"
+    },
+    "nav": {
+      "views": "Vistas",
+      "repos": "Repos",
+      "all_repos": "Todos los repos",
+      "eyebrow": "Centro de mando",
+      "auto_approve": "Autoaprobar"
     },
     "operator": {
       "crew_button": "Plantilla",

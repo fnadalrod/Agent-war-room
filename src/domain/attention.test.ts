@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { aRoom, aSession, aView } from "../test/fixtures";
 import { copy } from "./copy";
-import { activity, closedSessions, contextLabel, extraActivity, isWritable, modelName, neighbourSession, plainText, roomHome, toolDigest } from "./attention";
+import { activity, closedSessions, restingCount, contextLabel, extraActivity, isWritable, modelName, neighbourSession, plainText, roomHome, toolDigest } from "./attention";
 
 describe("presentation rules", () => {
   it("summarises model and context", () => {
@@ -76,5 +76,19 @@ describe("moving between sessions from the keyboard", () => {
       ["new", ["n2", "n1"]],
       ["old", ["o1"]],
     ]);
+  });
+});
+
+describe("restingCount", () => {
+  it("counts live sessions whose turn it is and their finished subagents", () => {
+    const view = aView([
+      aRoom("a", [
+        aSession({ id: "1", attention: "idle" }),
+        aSession({ id: "2", attention: "working" }),
+        aSession({ id: "3", attention: "offline" }),
+        aSession({ id: "4", attention: "idle", archived: true }),
+      ]),
+    ]);
+    expect(restingCount(view)).toBe(1);
   });
 });

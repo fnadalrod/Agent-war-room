@@ -134,6 +134,35 @@ export const UsersIcon = (p: IconProps) => (
   </Svg>
 );
 
+export const ListIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="18" height="6" rx="1.5" />
+    <rect x="3" y="14" width="18" height="6" rx="1.5" />
+  </Svg>
+);
+
+export const RadarIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="4.5" />
+    <path d="M12 12 18.5 5.5" />
+  </Svg>
+);
+
+export const LobbyIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 11V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3" />
+    <path d="M3 11h18v5H3zM5 16v3M19 16v3" />
+  </Svg>
+);
+
+export const ShelfIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 5h18M3 12h18M3 19h18" />
+    <path d="M6 5v-1M10 12v-2M15 12v-2M8 19v-2" />
+  </Svg>
+);
+
 export const ZapIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" />

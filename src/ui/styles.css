@@ -2927,3 +2927,648 @@ button.primary {
 .app[data-detail="true"] .topbar-tools > .toggle input {
   display: none;
 }
+
+/* =====================================================================================
+ * Mission control: the app's own look. A sidebar to navigate (places, repos, the app's
+ * controls), a slim top bar with instrument readouts and three actions, a faint grid behind
+ * everything, a cyan accent, mono uppercase labels and HUD corners on the panels.
+ * ===================================================================================== */
+:root {
+  --bg: #070b12;
+  --surface: #0c1320;
+  --surface-2: #111a29;
+  --surface-3: #172234;
+  --border: #1c2940;
+  --border-strong: #2a3c59;
+  --accent: #22d3ee;
+  --accent-dim: #0e7490;
+  --side-w: 236px;
+  --label-font: var(--mono);
+}
+
+body {
+  background:
+    radial-gradient(1100px 520px at 75% -12%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 65%),
+    var(--bg);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline-color: var(--accent);
+}
+
+/* ---------- Frame ---------- */
+.app,
+.app[data-view="pixel"] {
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.main {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--accent) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 4%, transparent) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: -1px -1px;
+}
+
+.app[data-view="pixel"] {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app[data-view="pixel"] .main {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.content {
+  padding: 22px 28px 48px;
+}
+
+.terminal-panel {
+  left: var(--side-w);
+}
+
+/* ---------- Mono labels ---------- */
+.side-label,
+.queue h2,
+.detail-body h3,
+.eyebrow {
+  font-family: var(--label-font);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  height: 100dvh;
+  padding: 16px 12px 12px;
+  border-right: 1px solid var(--border);
+  background: linear-gradient(180deg, #0a111d, #070c15);
+}
+
+.side-brand {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding: 2px 8px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.side-brand strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.side-brand span {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.logo {
+  flex: none;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 45%, transparent));
+}
+
+.logo .logo-ring {
+  fill: #155e75;
+}
+
+.logo .logo-axis {
+  fill: var(--accent);
+}
+
+.logo .logo-core {
+  fill: var(--accent);
+}
+
+.logo[data-attention="needs_you"] .logo-core {
+  fill: var(--needs-you);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.logo[data-attention="finished"] .logo-core {
+  fill: var(--finished);
+}
+
+.side-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+
+.side-label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0 0 6px;
+  padding: 0 10px;
+}
+
+.side-repos {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.nav-item,
+.side-switch,
+.side-foot .crew-button {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.nav-item:hover:not(:disabled),
+.side-switch:hover:not(:disabled),
+.side-foot .crew-button:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.nav-item[aria-current="page"],
+.side-switch[aria-pressed="true"],
+.side-foot .crew-button[aria-expanded="true"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 15%, transparent), color-mix(in srgb, var(--accent) 3%, transparent));
+  color: var(--text);
+}
+
+.nav-item[aria-current="page"]::before {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: -12px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  content: "";
+}
+
+.nav-icon {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 16px;
+  color: var(--muted);
+}
+
+.nav-item[aria-current="page"] .nav-icon,
+.side-switch[aria-pressed="true"] svg {
+  color: var(--accent);
+}
+
+.nav-icon .dot {
+  width: 7px;
+  height: 7px;
+}
+
+.nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nav-count {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.nav-item[data-attention="needs_you"] .nav-count {
+  color: var(--needs-you);
+}
+
+.side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.side-foot .crew-menu {
+  width: 100%;
+}
+
+.side-foot .crew-button {
+  --c: var(--accent);
+}
+
+.side-foot .crew-button b {
+  order: 2;
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.side-foot .crew-button .crew-label {
+  display: inline;
+}
+
+.side-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 4px;
+}
+
+.side-row-label {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.side-switch span:not(.nav-count) {
+  flex: 1;
+}
+
+.side-tools {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+}
+
+.side-tools .agents-label {
+  display: none;
+}
+
+/* Popovers out of the sidebar open beside it, bottom-aligned with their button. */
+.sidebar .popover,
+.sidebar .crew-popover {
+  top: auto;
+  right: auto;
+  bottom: 0;
+  left: calc(100% + 18px);
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  container: topbar / inline-size;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 22px;
+  align-items: center;
+  min-height: 68px;
+  padding: 10px 28px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+}
+
+.topbar-title {
+  flex: none;
+  min-width: 0;
+}
+
+.topbar-title h1 {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.eyebrow {
+  display: block;
+  color: var(--accent);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+}
+
+.readouts {
+  display: flex;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+}
+
+.readout {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 88px;
+  padding: 5px 14px;
+  border-left: 1px solid var(--border);
+  line-height: 1.15;
+}
+
+.readout:first-child {
+  border-left: 0;
+}
+
+.readout b {
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--c);
+  font-variant-numeric: tabular-nums;
+}
+
+.readout span {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.readout[data-zero="true"] b {
+  color: var(--offline);
+}
+
+.readout[data-attention="needs_you"]:not([data-zero="true"]) {
+  background: color-mix(in srgb, var(--needs-you) 10%, transparent);
+}
+
+.readout.today b {
+  color: var(--text);
+}
+
+.topbar-tools {
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.topbar-tools > button.new-session {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  color: var(--text);
+}
+
+.topbar-tools > button.new-session:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
+
+.topbar-tools > button.new-session svg {
+  color: var(--accent);
+}
+
+.filter-menu {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.filter-toggle {
+  height: var(--control-h);
+}
+
+.filter-toggle[data-active="true"] {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+}
+
+.filter-count {
+  margin-left: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.filter-summary {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  height: var(--control-h);
+  padding-left: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.filter-summary button.icon {
+  width: 28px;
+  height: 28px;
+}
+
+.filters-popover {
+  display: grid;
+  gap: 16px;
+  width: 440px;
+}
+
+.filter-group {
+  display: grid;
+  gap: 8px;
+}
+
+.filter-group .side-label {
+  padding: 0;
+  margin: 0;
+}
+
+/* The bar never breaks: it sheds what matters least as it narrows (the preview narrows it too). */
+@container topbar (max-width: 1080px) {
+  .readout.today,
+  .new-session .label {
+    display: none;
+  }
+}
+
+@container topbar (max-width: 860px) {
+  .readout span {
+    display: none;
+  }
+
+  .readout {
+    min-width: 0;
+    padding-inline: 10px;
+  }
+}
+
+@container topbar (max-width: 680px) {
+  .readouts,
+  .eyebrow {
+    display: none;
+  }
+}
+
+/* ---------- Panels: HUD corners ---------- */
+.queue,
+.room,
+.detail,
+.popover {
+  --hud: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.queue,
+.room {
+  position: relative;
+}
+
+.queue::after,
+.room::after,
+.popover::after {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background:
+    linear-gradient(var(--hud), var(--hud)) top left / 10px 1px,
+    linear-gradient(var(--hud), var(--hud)) top left / 1px 10px,
+    linear-gradient(var(--hud), var(--hud)) top right / 10px 1px,
+    linear-gradient(var(--hud), var(--hud)) top right / 1px 10px,
+    linear-gradient(var(--hud), var(--hud)) bottom left / 10px 1px,
+    linear-gradient(var(--hud), var(--hud)) bottom left / 1px 10px,
+    linear-gradient(var(--hud), var(--hud)) bottom right / 10px 1px,
+    linear-gradient(var(--hud), var(--hud)) bottom right / 1px 10px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  content: "";
+}
+
+.queue {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+
+.queue h2 {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.popover {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--surface) 96%, var(--accent));
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(0 0 0 / 0.4);
+}
+
+.room-head h2 {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.detail {
+  border-left-color: var(--border-strong);
+  background: linear-gradient(180deg, #0d1523, #0a101b);
+}
+
+/* ---------- Narrow windows: an icon rail ---------- */
+@media (max-width: 1100px) {
+  :root {
+    --side-w: 64px;
+  }
+
+  .side-brand > div,
+  .nav-label,
+  .nav-count,
+  .side-label,
+  .side-row-label,
+  .side-switch span,
+  .side-foot .crew-button .crew-label,
+  .side-foot .crew-button b {
+    display: none;
+  }
+
+  .nav-item,
+  .side-switch,
+  .side-foot .crew-button,
+  .side-brand {
+    justify-content: center;
+  }
+
+  .side-brand {
+    padding-inline: 0;
+  }
+
+  .side-row {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .side-tools {
+    flex-direction: column;
+  }
+}
+
+.nav-icon .dot.all {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+
+/* Sidebar popovers anchor to the sidebar itself (not their small button), so they open beside it. */
+.side-foot .crew-menu,
+.side-tools .agents-menu,
+.side-tools .settings-menu {
+  position: static;
+}
+
+.sidebar .popover,
+.sidebar .crew-popover {
+  bottom: 12px;
+  left: calc(100% + 10px);
+}
+
+.side-foot .crew-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* In the sidebar the bird's "+1" floats to its right, clear of the label above. */
+.sidebar .drinking-bird__increment {
+  top: 8px;
+  right: -22px;
+}
+
+/* No room tabs any more: the closed shelf covers the whole scene. */
+.closed-shelf,
+.closed-empty {
+  inset: 0;
+}
+
+/* Long Spanish labels in the launch form's selects. */
+.launch-grid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}

@@ -34,6 +34,15 @@ export const copy = {
     antigravity: t("provider.antigravity"),
   } as Record<string, string>,
 
+  /** The sidebar: places, repos and the app's own controls. */
+  nav: {
+    views: t("nav.views"),
+    repos: t("nav.repos"),
+    allRepos: t("nav.all_repos"),
+    eyebrow: t("nav.eyebrow"),
+    autoApprove: t("nav.auto_approve"),
+  },
+
   /** The crew operator who took a session. */
   operator: {
     level: (level: number) => t("operator.level", { level }),
@@ -118,13 +127,10 @@ export const copy = {
     next: t("topbar.next"),
     nextTitle: t("topbar.next_title"),
     nothingWaiting: t("topbar.nothing_waiting"),
-    today: (tokens: string, cost: string) => t("topbar.today", { tokens, cost }),
     todayTitle: t("topbar.today_title"),
     summary: t("topbar.summary"),
     allSeen: t("topbar.all_seen"),
-    view: t("topbar.view"),
     classic: t("topbar.classic"),
-    warRoom: t("topbar.war_room"),
     archived: t("topbar.archived"),
     agents: t("topbar.agents"),
     agentsTitle: t("topbar.agents_title"),
@@ -263,14 +269,11 @@ export const copy = {
 
   filters: {
     label: t("filters.label"),
-    repos: t("filters.repos"),
     model: t("filters.model"),
     skills: t("filters.skills"),
     sessionsShown: (shown: number, total: number) => t("filters.sessions_shown", { shown, total }),
     clear: t("filters.clear"),
     show: t("filters.show"),
-    collapse: t("filters.collapse"),
-    active: (n: number) => tn("filters.active", n),
     effortTitle: (value: string) => t("filters.effort_title", { value }),
     skillTitle: (source: string, byUser: boolean, byAgent: boolean) =>
       t("filters.skill_title", { source, who: who(byUser, byAgent) }),
@@ -413,7 +416,6 @@ export const copy = {
     lobbySign: t("pixel.lobby_sign"),
     teamLounge: t("pixel.team_lounge"),
     principalLounge: t("pixel.principal_lounge"),
-    rooms: t("pixel.rooms"),
     warRoom: t("pixel.war_room"),
     lobby: t("pixel.lobby"),
     lobbyTitle: t("pixel.lobby_title"),

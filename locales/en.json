@@ -137,13 +137,10 @@
       "next": "Next",
       "next_title": "Go to whatever has waited for you longest (also: agent-war-room --next)",
       "nothing_waiting": "Nothing is waiting for you",
-      "today": "Today {tokens} · {cost}",
       "today_title": "Tokens and estimated cost at API prices across today's sessions",
       "summary": "Summary",
       "all_seen": "All seen",
-      "view": "View",
       "classic": "Classic",
-      "war_room": "War Room",
       "archived": "Dismissed",
       "agents": "Agents",
       "agents_title": "Which agents the war room follows, and their hooks",
@@ -229,17 +226,13 @@
     },
     "filters": {
       "label": "Filters",
-      "repos": "Repos",
       "model": "Model",
       "skills": "Skills",
       "sessions_shown": "{shown} of {total} sessions",
       "clear": "Clear filters",
       "effort_title": "Effort {value}",
       "skill_title": "{source} · launched by {who}",
-      "show": "Filters",
-      "active_one": "{n} active",
-      "active_other": "{n} active",
-      "collapse": "Hide filters"
+      "show": "Filters"
     },
     "detail": {
       "label": "Preview: {title}",
@@ -368,7 +361,6 @@
       "principal_lounge": "PRINCIPALS CLUB",
       "lobby_sign": "LOBBY",
       "war_sign": "WAR ROOM",
-      "rooms": "Rooms",
       "war_room": "War room",
       "lobby": "Lobby",
       "lobby_title": "Idle agents rest here",
@@ -388,6 +380,13 @@
       "codex": "Codex",
       "cursor": "Cursor",
       "antigravity": "Antigravity"
+    },
+    "nav": {
+      "views": "Views",
+      "repos": "Repos",
+      "all_repos": "All repos",
+      "eyebrow": "Mission control",
+      "auto_approve": "Auto-approve"
     },
     "operator": {
       "crew_button": "Crew",

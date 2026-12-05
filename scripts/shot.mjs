@@ -72,7 +72,7 @@ try {
   await page.keyboard.press("Escape");
   await page.locator(".detail").waitFor({ timeout: 2000 });
   await page.keyboard.press("Escape");
-  // Filters start folded.
+  // The top bar's filter menu (repos are picked in the sidebar).
   const toggle = page.locator(".filter-toggle");
   if (await toggle.count()) await toggle.click();
   const chip = page.locator(".filter-chip.source").first();
@@ -81,9 +81,8 @@ try {
     await shot("filtered");
     await chip.click();
   }
-  // Folded again, so the rooms below get the whole height.
-  const fold = page.locator('.filters button[aria-expanded="true"]');
-  if (await fold.count()) await fold.click();
+  // Closed again, so it covers nothing.
+  if (await toggle.count()) await toggle.click();
   await page.locator(".agents-menu > button").click();
   await shot("agents");
   await page.locator(".agents-menu > button").click();
@@ -93,7 +92,9 @@ try {
   await page.keyboard.press("?");
   await shot("shortcuts");
   await page.keyboard.press("Escape");
-  await page.locator(".segmented button").nth(1).click();
+  // Places live in the sidebar: classic, war room, lobby, closed.
+  const place = (n) => page.locator(".sidebar .nav-item").nth(n);
+  await place(1).click();
   await shot("pixel", true);
   // A few seconds later, to see agents on the move.
   await page.waitForTimeout(2500);
@@ -113,14 +114,14 @@ try {
   await shot("pixel-menu-squad");
   await page.keyboard.press("Escape");
   // Through the door: the lobby, where idle agents rest.
-  await page.locator(".pixel-rooms button").nth(1).click();
+  await place(2).click();
   await page.waitForTimeout(1500);
   await shot("lobby", true);
   // The closed sessions, ready to resume.
-  await page.locator(".pixel-rooms button").nth(2).click();
+  await place(3).click();
   await shot("closed");
-  await page.locator(".pixel-rooms button").nth(0).click();
-  await page.locator(".segmented button").nth(0).click();
+  await place(1).click();
+  await place(0).click();
   await page.locator(".drinking-bird").click();
   await shot("auto-approve", true);
   // The "new session" dialog, opened from the header.

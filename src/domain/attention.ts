@@ -309,3 +309,15 @@ export function neighbourSession(view: WarRoomView, current: string | null, step
   if (at < 0) return step === 1 ? shown[0] : shown[shown.length - 1];
   return shown[(at + step + shown.length) % shown.length];
 }
+
+/** Where the app is: the classic list or one of the War Room's places (the closed shelf lies over the war room). */
+export type Place = "classic" | "war" | "lobby" | "closed";
+export const PLACES = ["classic", "war", "lobby", "closed"] as const;
+
+/** Who rests in the lobby: live sessions whose turn it is, and their finished subagents. */
+export function restingCount(view: WarRoomView): number {
+  return view.rooms
+    .flatMap((r) => r.sessions)
+    .filter((s) => !s.archived && s.attention !== "offline")
+    .reduce((n, s) => n + Number(s.attention === "idle") + s.subagents.filter((a) => !a.running).length, 0);
+}
