@@ -277,6 +277,11 @@ export function WarRoomScene({ view, store, showArchived, selectedId, selectedAg
               </>
             ) : (
               <>
+                {hovered.session.operator && (
+                  <span className="muted">
+                    {copy.operator.level(hovered.session.operator.level)} {hovered.session.operator.name} ·{" "}
+                  </span>
+                )}
                 <strong>{hovered.session.title ?? hovered.session.worktree_path}</strong> · {hovered.session.status_label}
                 <span className="muted">
                   {" · "}

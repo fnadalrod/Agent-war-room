@@ -5,6 +5,7 @@ import { copy } from "../../domain/copy";
 import { ArchiveIcon, BellIcon, BellOffIcon, CheckIcon, EyeIcon, GoIcon, PlayIcon, ReadIcon, RestoreIcon } from "../icons";
 import { QuickInput } from "../QuickInput";
 import type { Hit } from "./office";
+import { OperatorBadge } from "../OperatorBadge";
 
 type Props = { at: { x: number; y: number }; hit: Hit; store: WarRoomStore; onClose: () => void };
 
@@ -43,6 +44,7 @@ export function DeskMenu({ at, hit, store, onClose }: Props) {
   return (
     <div ref={ref} className="desk-menu" role="menu" aria-label={copy.pixel.menuLabel(title)} style={{ left: at.x, top: at.y }}>
       <p className="desk-menu-title">{hit.agent ? agentName(hit.agent) : title}</p>
+      {!hit.agent && <OperatorBadge operator={s.operator} full />}
       {hit.agent ? (
         <button role="menuitem" onClick={act(() => store.openSubagent(s.id, hit.agent!.id))}>
           <EyeIcon size={14} /> {copy.actions.openPreview}

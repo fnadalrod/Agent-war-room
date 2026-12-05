@@ -1,6 +1,6 @@
 use crate::locale;
 use crate::ports::{
-    AgentLauncher, AgentProvider, Clock, EventStore, FocusOutcome, FocusTarget, GitHistory, HookFacts, HookResponder,
+    AgentLauncher, AgentProvider, Clock, CrewStore, EventStore, FocusOutcome, FocusTarget, GitHistory, HookFacts, HookResponder,
     HookResponse, LaunchOptions, LaunchOutcome, LaunchRequest, LaunchTarget, Notice, Notifier, PortError, PortResult, ProcessProbe,
     QuestionPrompt, RepoResolver, SessionInput, SkillCatalog, TranscriptReader, TranscriptSummary, Usage,
     ViewPublisher, WindowNavigator,
@@ -9,7 +9,7 @@ use crate::view::{
     self, CommitView, QuestionView, SessionChanges, SessionDetail, SubagentPreview, TouchedFileView, WarRoomView,
 };
 use awr_domain::{
-    Attention, AttentionChange, ProviderKind, SessionContext, SessionEvent, SessionEventKind, SessionId, TerminalHost,
+    Attention, AttentionChange, Crew, ProviderKind, SessionContext, SessionEvent, SessionEventKind, SessionId, TerminalHost,
     Timestamp, WarRoom,
 };
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -43,6 +43,7 @@ pub struct Ports {
     pub agents: Vec<AgentPorts>,
     pub resolver: Arc<dyn RepoResolver>,
     pub store: Arc<dyn EventStore>,
+    pub crew: Arc<dyn CrewStore>,
     pub clock: Arc<dyn Clock>,
     pub probe: Arc<dyn ProcessProbe>,
     pub notifier: Arc<dyn Notifier>,
@@ -69,6 +70,9 @@ pub struct WarRoomService {
     stalled: Mutex<HashSet<SessionId>>,
     /// What hooks said that transcripts don't (model, tokens…), merged into the summaries.
     hook_facts: Mutex<HashMap<SessionId, HookTotals>>,
+    /// The named operators who take the sessions. Kept apart from the events (which are pruned).
+    /// Lock order: after `room`.
+    crew: Mutex<Crew>,
     ports: Ports,
 }
 
@@ -121,6 +125,7 @@ impl WarRoomService {
             auto_approved: AtomicU64::new(0),
             stalled: Mutex::default(),
             hook_facts: Mutex::default(),
+            crew: Mutex::default(),
             ports,
         }
     }
@@ -139,7 +144,16 @@ impl WarRoomService {
             for event in events {
                 room.apply(event);
             }
+            // Sessions whose agent died while the app was closed are closed before the crew is
+            // handed out, or each would hire an operator for nothing (the tick would close them anyway).
+            for event in room.detect_lost(|pid| self.ports.probe.is_alive(pid), Timestamp(now)) {
+                let _ = self.ports.store.append(&event);
+                room.apply(event);
+            }
         }
+        // A crew that cannot be read starts afresh rather than keeping the app from starting.
+        *self.crew() = self.ports.crew.load_crew().unwrap_or_default();
+        self.sync_crew();
         self.publish();
         Ok(count)
     }
@@ -629,13 +643,30 @@ impl WarRoomService {
     pub fn view(&self) -> WarRoomView {
         let approvable: HashSet<SessionId> = self.approvals().keys().cloned().collect();
         let mut view = view::project(&self.room(), &self.summaries(), &approvable, self.ports.clock.now());
+        let crew = self.crew().clone();
         for room in &mut view.rooms {
             for session in &mut room.sessions {
-                self.enrich_question(&SessionId(session.id.clone()), session);
+                let id = SessionId(session.id.clone());
+                self.enrich_question(&id, session);
+                session.operator = crew.operator_of(&id).map(view::OperatorView::from);
             }
         }
         view.auto_approved = self.auto_approved.load(Ordering::SeqCst);
         view
+    }
+
+    /// Brings the crew in line with the room and saves it when it changed.
+    fn sync_crew(&self) {
+        let now = self.ports.clock.now();
+        let changed = {
+            let room = self.room();
+            let mut crew = self.crew();
+            crew.sync(room.sessions(), now).then(|| crew.clone())
+        };
+        // Losing a save costs a little experience, never the session.
+        if let Some(crew) = changed {
+            let _ = self.ports.crew.save_crew(&crew);
+        }
     }
 
     fn enrich_question(&self, id: &SessionId, session: &mut view::SessionView) {
@@ -671,6 +702,7 @@ impl WarRoomService {
 
         // In-memory state wins even if persisting fails: the UI must not lie.
         let stored = self.ports.store.append(&persisted);
+        self.sync_crew();
         if from_agent {
             self.refresh_summary(&id);
         }
@@ -722,7 +754,10 @@ impl WarRoomService {
     fn notice_for(&self, change: &AttentionChange) -> Option<Notice> {
         let room = self.room();
         let session = room.get(&change.session)?;
-        let place = place_of(session);
+        let place = match self.crew().operator_of(&change.session) {
+            Some(operator) => format!("{} · {}", operator.name, place_of(session)),
+            None => place_of(session),
+        };
         let summary = self.summaries().get(&change.session).cloned().unwrap_or_default();
         let (title, fallback) = match change.to {
             Attention::NeedsYou => (locale::needs_you_title(&place), locale::needs_you_fallback_body()),
@@ -733,6 +768,10 @@ impl WarRoomService {
             summary.title.or(summary.last_reply.map(|r| truncate(&r, 140))).unwrap_or_else(|| fallback.to_string());
         let approvable = change.to == Attention::NeedsYou && self.approvals().contains_key(&change.session);
         Some(Notice { session: change.session.clone(), attention: change.to, title, body, approvable })
+    }
+
+    fn crew(&self) -> MutexGuard<'_, Crew> {
+        self.crew.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     fn room(&self) -> MutexGuard<'_, WarRoom> {
@@ -824,6 +863,7 @@ mod tests {
                     detail: Some("Which database?".into()),
                 },
                 "slash" => SessionEventKind::PromptSubmitted,
+                "end" => SessionEventKind::Ended { reason: awr_domain::EndReason::Exited("exit".into()) },
                 _ => return Ok(None),
             };
             let extra = if payload["e"] == "slash" {
@@ -871,7 +911,16 @@ mod tests {
     }
 
     #[derive(Default)]
-    struct MemoryStore(Mutex<Vec<SessionEvent>>);
+    struct MemoryStore(Mutex<Vec<SessionEvent>>, Mutex<Crew>);
+    impl CrewStore for MemoryStore {
+        fn load_crew(&self) -> PortResult<Crew> {
+            Ok(self.1.lock().unwrap().clone())
+        }
+        fn save_crew(&self, crew: &Crew) -> PortResult<()> {
+            *self.1.lock().unwrap() = crew.clone();
+            Ok(())
+        }
+    }
     impl EventStore for MemoryStore {
         fn append(&self, event: &SessionEvent) -> PortResult<()> {
             self.0.lock().unwrap().push(event.clone());
@@ -1032,6 +1081,7 @@ mod tests {
             }],
             resolver: Arc::new(FixedResolver),
             store: store.clone(),
+            crew: store.clone(),
             clock: clock.clone(),
             probe: Arc::new(Probe(alive)),
             notifier: rec.clone(),
@@ -1100,7 +1150,8 @@ mod tests {
 
         let notices = h.rec.notices.lock().unwrap();
         assert_eq!(notices.len(), 1);
-        assert_eq!(notices[0].title, locale::finished_title("app · main"));
+        let operator = h.svc.view().rooms[0].sessions[0].operator.clone().expect("every session has an operator");
+        assert_eq!(notices[0].title, locale::finished_title(&format!("{} · app · main", operator.name)));
         assert_eq!(notices[0].body, "Fix the login");
         let view = h.rec.views.lock().unwrap().last().unwrap().clone();
         assert_eq!(view.aggregate, AttentionView::Finished);
@@ -1209,6 +1260,41 @@ mod tests {
         let view = second.svc.view();
         assert!(view.rooms[0].sessions[0].archived);
         assert_eq!(view.aggregate, AttentionView::Offline, "archived sessions don't count");
+    }
+
+    #[test]
+    fn an_operator_keeps_their_career_across_restarts_and_takes_the_next_session() {
+        let store = Arc::new(MemoryStore::default());
+        let first = harness_with(store.clone(), true);
+        for _ in 0..3 {
+            first.svc.ingest(signal("a", "prompt")).unwrap();
+            first.svc.ingest(signal("a", "stop")).unwrap();
+        }
+        let operator = first.svc.view().rooms[0].sessions[0].operator.clone().unwrap();
+        assert_eq!((operator.xp, operator.level), (3, 2));
+
+        // Replaying the same events after a restart counts nothing twice.
+        let second = harness_with(store, true);
+        second.svc.restore().unwrap();
+        assert_eq!(second.svc.view().rooms[0].sessions[0].operator, Some(operator.clone()));
+        second.svc.ingest(signal("a", "end")).unwrap();
+        second.svc.ingest(signal("b", "prompt")).unwrap();
+        let view = second.svc.view();
+        let b = view.rooms[0].sessions.iter().find(|s| s.id == "b").unwrap();
+        assert_eq!(b.operator.as_ref().map(|o| (o.id, o.sessions)), Some((operator.id, 1)), "the free operator, not a new hire");
+    }
+
+    #[test]
+    fn sessions_that_died_while_the_app_was_closed_hire_nobody() {
+        let store = Arc::new(MemoryStore::default());
+        let first = harness_with(store.clone(), true);
+        first.svc.ingest(signal("a", "prompt")).unwrap();
+        *store.1.lock().unwrap() = Crew::default();
+
+        let second = harness_with(store.clone(), false);
+        second.svc.restore().unwrap();
+        assert!(!second.svc.view().rooms[0].sessions[0].alive);
+        assert!(store.load_crew().unwrap().operators.is_empty());
     }
 
     #[test]

@@ -2,6 +2,7 @@
 //! No IO or framework dependencies; every state change comes in as a [`SessionEvent`].
 
 mod attention;
+mod crew;
 mod event;
 mod ids;
 mod room;
@@ -9,6 +10,7 @@ mod session;
 mod workspace;
 
 pub use attention::Attention;
+pub use crew::{Crew, Operator, level_for, name_for, xp_for_level};
 pub use event::{EndReason, SessionContext, SessionEvent, SessionEventKind, SkillInvoker, SkillSource, WaitReason};
 pub use ids::{ProviderKind, RepoId, SessionId, Timestamp};
 pub use room::{AttentionChange, WarRoom};

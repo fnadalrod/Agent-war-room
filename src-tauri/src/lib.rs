@@ -122,6 +122,8 @@ fn compose(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let warp_tab_configs = warp_tab_configs().ok_or("no data directory")?;
     let home = dirs::home_dir().ok_or("no HOME directory")?;
     let codex_home = codex_home(&home);
+    // Events and the crew share one file.
+    let store = Arc::new(SqliteEventStore::open(&data_dir.join("events.db"))?);
 
     let service = Arc::new(WarRoomService::new(Ports {
         agents: vec![
@@ -147,7 +149,8 @@ fn compose(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             },
         ],
         resolver: Arc::new(GitRepoResolver::new()),
-        store: Arc::new(SqliteEventStore::open(&data_dir.join("events.db"))?),
+        store: store.clone(),
+        crew: store,
         clock: Arc::new(SystemClock),
         probe: Arc::new(ProcProbe),
         notifier: Arc::new(adapters::DesktopNotifier::new(notice_actions)),

@@ -2218,6 +2218,72 @@ pre.diff [data-line="file"] {
   white-space: nowrap;
 }
 
+/* The crew operator who took a session: level, name and (in the preview) progress to the next level. */
+.operator {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.operator-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.operator-level {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+}
+
+/* The operator keeps to the right of the branch, or drops whole to its own line. */
+.card-where:has(> .operator) {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.card-where:has(> .operator) > * {
+  white-space: nowrap;
+}
+
+.card-where > .operator {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.desk-menu > .operator {
+  margin: 0;
+  padding: 0 10px 6px;
+}
+
+.operator[data-full="true"] {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.operator-xp {
+  width: 64px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.operator-xp > span {
+  display: block;
+  height: 100%;
+  background: var(--working);
+}
+
 /* Header: every agent behind one button. */
 .agents-menu {
   position: relative;

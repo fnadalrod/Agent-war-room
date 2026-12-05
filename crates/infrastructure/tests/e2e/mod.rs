@@ -68,6 +68,7 @@ impl Room {
         let view = Arc::new(LastView::default());
         let pty = PtyManager::new(Arc::new(|_| {}));
         let home = dir.join("home");
+        let store = Arc::new(SqliteEventStore::in_memory().unwrap());
         let service = Arc::new(WarRoomService::new(Ports {
             agents: vec![
                 AgentPorts {
@@ -92,7 +93,8 @@ impl Room {
                 },
             ],
             resolver: Arc::new(GitRepoResolver::new()),
-            store: Arc::new(SqliteEventStore::in_memory().unwrap()),
+            store: store.clone(),
+            crew: store,
             clock: Arc::new(SystemClock),
             probe: Arc::new(ProcProbe),
             notifier: Arc::new(Quiet),

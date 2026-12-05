@@ -1,5 +1,5 @@
 use crate::view::{IntegrationStatus, WarRoomView};
-use awr_domain::{Attention, ProviderKind, SessionEvent, SessionEventKind, SessionId, Timestamp, Workspace};
+use awr_domain::{Attention, Crew, ProviderKind, SessionEvent, SessionEventKind, SessionId, Timestamp, Workspace};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -81,6 +81,13 @@ pub trait EventStore: Send + Sync {
     fn load_since(&self, since: Timestamp) -> PortResult<Vec<SessionEvent>>;
     /// Deletes events older than `before`. Returns how many.
     fn prune(&self, before: Timestamp) -> PortResult<usize>;
+}
+
+/// Where the crew is kept between runs: events are pruned, careers are not.
+pub trait CrewStore: Send + Sync {
+    /// The saved crew, or an empty one the first time.
+    fn load_crew(&self) -> PortResult<Crew>;
+    fn save_crew(&self, crew: &Crew) -> PortResult<()>;
 }
 
 pub trait Clock: Send + Sync {

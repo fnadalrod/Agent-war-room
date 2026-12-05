@@ -989,7 +989,8 @@ function propFront(ctx: CanvasRenderingContext2D, prop: Prop) {
 // ---------- People ----------
 
 function agent(ctx: CanvasRenderingContext2D, actor: Actor, session: SessionView | undefined, st: PaintState) {
-  const seed = hash(actor.id);
+  // A session's own agent looks like its crew operator, whichever session they are on.
+  const seed = hash(!actor.owner && session?.operator ? `op:${session.operator.id}` : actor.id);
   const pal = palette(session?.provider ?? "claude", seed);
   const x = Math.round(actor.x) - 6;
   const feet = Math.round(actor.y);

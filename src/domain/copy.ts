@@ -33,6 +33,13 @@ export const copy = {
     antigravity: t("provider.antigravity"),
   } as Record<string, string>,
 
+  /** The crew operator who took a session. */
+  operator: {
+    level: (level: number) => t("operator.level", { level }),
+    title: (name: string, level: number, xp: number, next: number) => t("operator.title", { name, level, xp, next }),
+    sessions: (n: number) => tn("operator.sessions", n, { n }),
+  },
+
   /** Short agent names, for tags. */
   providerShort: {
     claude: t("provider_short.claude"),

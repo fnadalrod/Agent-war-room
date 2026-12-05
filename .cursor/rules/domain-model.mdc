@@ -45,6 +45,18 @@ not muted). `deserves_notice()` = on watch + alerting + actually changed.
   tool (a shell command gets 30 min instead of 6) in
   `crates/application/src/view.rs::stalled_since` (see `architecture.mdc`).
 
+## Crew (crew.rs)
+
+Named operators who take the sessions and gain experience (`Session::turns_done`, finished turns;
+level `n` from `3·(n−1)²` XP). One roster per agent (`ProviderKind`); a live session goes to its
+previous operator if free, else the one of its agent free the longest, and a new one (`name_for`: a
+walk over first × last names, no repeats until the pool runs out) is hired only when none is free —
+so the crew never outgrows the most sessions an agent ran at once. `Crew::sync(room, now)` is
+idempotent (`credited` per operator); the service calls it after every commit and on restore, and
+saves the snapshot through the `CrewStore` port (its own SQLite table: events are pruned, careers are
+not). `past` keeps a closed session's operator while the room knows the session. The snapshot is JSON
+too: same compatibility rule as events (`#[serde(default)]`, no renames).
+
 ## Persistence compatibility (hard rule)
 
 `SessionEvent`s are stored as JSON forever (14-day retention, 3-day replay). New fields need

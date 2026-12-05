@@ -41,6 +41,9 @@ alwaysApply: false
   the demo (`demoGateway.ts`) — the demo is what screenshots show.
 - Styling: one `ui/styles.css` on tokens. `--c` = attention color via `data-attention`; `--k` = skill
   source color via `data-source`; amber `#f59e0b` = stalled. No CSS framework, no inline colors.
+- The crew operator (`SessionView.operator`, see `domain-model.mdc`) shows through `OperatorBadge`
+  (level and name; `full` adds the bar to the next level): card footer, detail header, desk menu and
+  the pixel hover tip. The demo makes one per session (`demoOperator`).
 - Links in agent Markdown never navigate the app window (`Markdown.tsx` → `openExternal`, http(s) only).
 - The detail panel is the one place for a session's depth: task, last reply, usage, changes (on
   demand), skills, subagents (clickable → subagent view, Esc goes back), recent timeline with the

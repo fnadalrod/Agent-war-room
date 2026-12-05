@@ -1,10 +1,12 @@
-use awr_application::ports::{EventStore, PortError, PortResult};
-use awr_domain::{SessionEvent, Timestamp};
+use awr_application::ports::{CrewStore, EventStore, PortError, PortResult};
+use awr_domain::{Crew, SessionEvent, Timestamp};
+use rusqlite::OptionalExtension;
 use rusqlite::{Connection, params};
 use std::path::Path;
 use std::sync::Mutex;
 
-/// Append-only event store. State is rebuilt by folding the events.
+/// Append-only event store (state is rebuilt by folding the events), plus the crew's snapshot in
+/// the same file: the one thing kept outside the events, which are pruned.
 pub struct SqliteEventStore {
     conn: Mutex<Connection>,
 }
@@ -30,7 +32,11 @@ impl SqliteEventStore {
                  session TEXT    NOT NULL,
                  body    TEXT    NOT NULL
              );
-             CREATE INDEX IF NOT EXISTS events_at ON events (at);",
+             CREATE INDEX IF NOT EXISTS events_at ON events (at);
+             CREATE TABLE IF NOT EXISTS crew (
+                 id   INTEGER PRIMARY KEY CHECK (id = 0),
+                 body TEXT    NOT NULL
+             );",
         )
         .map_err(fail)?;
         Ok(Self { conn: Mutex::new(conn) })
@@ -71,6 +77,25 @@ impl EventStore for SqliteEventStore {
     }
 }
 
+impl CrewStore for SqliteEventStore {
+    fn load_crew(&self) -> PortResult<Crew> {
+        let conn = self.conn.lock().unwrap();
+        let body: Option<String> =
+            conn.query_row("SELECT body FROM crew WHERE id = 0", [], |row| row.get(0)).optional().map_err(fail)?;
+        body.map_or(Ok(Crew::default()), |body| serde_json::from_str(&body).map_err(fail))
+    }
+
+    fn save_crew(&self, crew: &Crew) -> PortResult<()> {
+        let body = serde_json::to_string(crew).map_err(fail)?;
+        self.conn
+            .lock()
+            .unwrap()
+            .execute("INSERT INTO crew (id, body) VALUES (0, ?1) ON CONFLICT(id) DO UPDATE SET body = ?1", params![body])
+            .map(drop)
+            .map_err(fail)
+    }
+}
+
 fn fail(e: impl ToString) -> PortError {
     PortError::Failed(e.to_string())
 }
@@ -97,5 +122,17 @@ mod tests {
 
         assert_eq!(store.prune(Timestamp(25)).unwrap(), 2);
         assert_eq!(store.load_since(Timestamp(0)).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn the_crew_starts_empty_and_keeps_its_last_save_through_pruning() {
+        let store = SqliteEventStore::in_memory().unwrap();
+        assert_eq!(store.load_crew().unwrap(), Crew::default());
+        let mut crew = Crew { hired: 1, ..Crew::default() };
+        store.save_crew(&crew).unwrap();
+        crew.hired = 2;
+        store.save_crew(&crew).unwrap();
+        store.prune(Timestamp(i64::MAX)).unwrap();
+        assert_eq!(store.load_crew().unwrap(), crew);
     }
 }

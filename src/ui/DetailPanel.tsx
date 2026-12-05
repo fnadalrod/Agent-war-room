@@ -29,6 +29,7 @@ import { QuickInput } from "./QuickInput";
 import { QuestionForm } from "./QuestionForm";
 import { SkillTag } from "./SkillTag";
 import { since } from "./useStore";
+import { OperatorBadge } from "./OperatorBadge";
 
 type Props = { detail: OpenDetail; fallback: SessionView | null; store: WarRoomStore; now: number };
 
@@ -72,6 +73,7 @@ export function DetailPanel({ detail, fallback, store, now }: Props) {
           </button>
         </div>
         <h2>{s.title ?? deskName(s)}</h2>
+        <OperatorBadge operator={s.operator} full />
         <p className="detail-where">
           <span className="desk">{deskName(s)}</span>
           {s.branch && <span className="branch">{s.branch}</span>}

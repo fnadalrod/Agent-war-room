@@ -41,6 +41,7 @@ export function aSession(p: Partial<SessionView> = {}): SessionView {
     can_answer_question: false,
     questions: [],
     shared_files: [],
+    operator: null,
     ...p,
   };
 }

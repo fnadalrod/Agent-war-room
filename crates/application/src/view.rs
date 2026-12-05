@@ -2,7 +2,7 @@
 
 use crate::locale;
 use crate::ports::{QuestionOption, QuestionPrompt, TranscriptSummary, Usage};
-use awr_domain::{Attention, Session, SessionId, SessionStatus, Timestamp, WaitReason, WarRoom};
+use awr_domain::{Attention, Operator, Session, SessionId, SessionStatus, Timestamp, WaitReason, WarRoom, xp_for_level};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use ts_rs::TS;
@@ -191,6 +191,40 @@ pub struct SessionView {
     pub questions: Vec<QuestionView>,
     /// Files this session edited that another live session in the same worktree edited too.
     pub shared_files: Vec<SharedFileView>,
+    /// The crew operator who took the session (or last had it, once closed).
+    pub operator: Option<OperatorView>,
+}
+
+/// A named member of the crew and how far their career has gone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct OperatorView {
+    /// Stable for the operator's whole career: the art seeds their looks from it.
+    pub id: u32,
+    pub name: String,
+    pub level: u32,
+    /// Finished turns over the whole career.
+    pub xp: u32,
+    /// Experience at which the current level started, and the next one starts.
+    pub level_xp: u32,
+    pub next_xp: u32,
+    /// Sessions seen through to the end.
+    pub sessions: u32,
+}
+
+impl From<&Operator> for OperatorView {
+    fn from(o: &Operator) -> Self {
+        let level = o.level();
+        Self {
+            id: o.id,
+            name: o.name.clone(),
+            level,
+            xp: o.xp,
+            level_xp: xp_for_level(level),
+            next_xp: xp_for_level(level + 1),
+            sessions: o.sessions,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -551,6 +585,7 @@ pub(crate) fn session_view(
         can_answer_question: false,
         questions: Vec::new(),
         shared_files: Vec::new(),
+        operator: None,
     };
     // Running ones first; within each group, in order of arrival.
     view.subagents.sort_by_key(|a| (!a.running, a.started_at));

@@ -20,6 +20,7 @@ import type {
   WarRoomView,
 } from "../domain/attention";
 import { coreStatus } from "../domain/i18n";
+import type { OperatorView } from "../domain/generated/OperatorView";
 
 const minutes = (m: number) => Date.now() - m * 60_000;
 /** When the demo opened: starts are fixed to it, like real ones, so seats do not reshuffle on each refresh. */
@@ -107,8 +108,31 @@ function usage(totalTokens: number, costUsd: number): UsageView {
   };
 }
 
+/** The demo's crew: a different operator per session, with careers of every length (the core keeps the real one). */
+const DEMO_FIRST = ["Ada", "Kenji", "Priya", "Hugo", "Freya", "Omar", "Lucia", "Tim", "Amara", "Sven", "Mei", "Rafael"];
+const DEMO_LAST = ["Moreno", "Herrera", "Lindqvist", "Okafor", "Tanaka", "Rossi", "Novak", "Delgado", "Patel", "Costa", "Byrne"];
+const demoCrew = new Map<string, number>();
+
+function demoOperator(id: string): OperatorView {
+  const n = demoCrew.get(id) ?? demoCrew.size;
+  demoCrew.set(id, n);
+  const xp = (n * 37 + 5) % 120;
+  let level = 1;
+  while (3 * level * level <= xp) level++;
+  return {
+    id: n,
+    name: `${DEMO_FIRST[n % DEMO_FIRST.length]} ${DEMO_LAST[(n * 7) % DEMO_LAST.length]}`,
+    level,
+    xp,
+    level_xp: 3 * (level - 1) ** 2,
+    next_xp: 3 * level ** 2,
+    sessions: Math.floor(xp / 6),
+  };
+}
+
 function session(p: Partial<SessionView> & Pick<SessionView, "id" | "attention" | "status_label">): SessionView {
   return {
+    operator: demoOperator(p.id),
     provider: "claude",
     title: null,
     first_prompt: null,

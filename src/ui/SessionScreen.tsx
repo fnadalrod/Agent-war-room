@@ -31,6 +31,7 @@ import { ContextBar } from "./ContextBar";
 import { QuickInput } from "./QuickInput";
 import { SkillTags } from "./SkillTag";
 import { since } from "./useStore";
+import { OperatorBadge } from "./OperatorBadge";
 
 type Props = { session: SessionView; store: WarRoomStore; now: number; showProvider?: boolean };
 
@@ -107,6 +108,7 @@ export function SessionScreen({ session: s, store, now, showProvider = false }: 
           <span className="branch">{s.branch ?? copy.card.noBranch}</span>
           <span className="muted">· {deskName(s)}</span>
           {s.is_linked_worktree && <span className="tag">{copy.session.worktree}</span>}
+          <OperatorBadge operator={s.operator} />
         </div>
         <div className="card-meta">
           {[

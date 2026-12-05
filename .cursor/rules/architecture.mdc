@@ -44,7 +44,7 @@ domain`; `infrastructure/` implements the ports in `application/ports.ts`.
 
 ## Ports (crates/application/src/ports.rs)
 
-AgentProvider · RepoResolver · EventStore · Clock · ProcessProbe · Notifier · ViewPublisher ·
+AgentProvider · RepoResolver · EventStore · CrewStore · Clock · ProcessProbe · Notifier · ViewPublisher ·
 TranscriptReader · WindowNavigator · AgentLauncher · SessionInput · SkillCatalog · GitHistory ·
 HookResponder · IntegrationInstaller. All bundled in `service::Ports`; what is specific to one
 agent (provider, transcripts, skills) comes as an `AgentPorts` per agent in `Ports.agents`, and the
@@ -55,7 +55,7 @@ service picks it by the session's `ProviderKind`. A new port means: trait + fake
 
 - Every state change is a `SessionEvent` through `commit()`: apply → persist → refresh transcript →
   publish → notify. User intents (seen, archive, mute) are events too.
-- Lock order: `room` → `summaries` → `approvals` → `stalled`. Don't call slow ports while holding
+- Lock order: `room` → `summaries` → `approvals` → `stalled`; `crew` only after `room`, never with the others. Don't call slow ports while holding
   `room` (only pure projections).
 - Transcript reads happen off the startup path (`refresh_all_summaries` in a thread) and on each
   agent event / tick for live sessions (background completion may arrive after the main turn ends).

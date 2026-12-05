@@ -75,6 +75,10 @@ pub struct Session {
     pub last_activity_at: Timestamp,
     pub status_since: Timestamp,
     pub turns: u32,
+    /// Turns the agent finished (a turn end, or a missed one caught by the idle prompt): its crew
+    /// operator's experience.
+    #[serde(default)]
+    pub turns_done: u32,
     /// There is a turn end you have not looked at yet.
     pub unseen: bool,
     pub archived: bool,
@@ -97,6 +101,7 @@ impl Session {
             last_activity_at: at,
             status_since: at,
             turns: 0,
+            turns_done: 0,
             unseen: false,
             archived: false,
             muted: false,
@@ -178,11 +183,15 @@ impl Session {
             SessionEventKind::IdlePrompt => {
                 // Only corrects a missed turn end; never reopens something already seen.
                 if matches!(self.status, SessionStatus::Working { .. }) {
+                    self.turns_done += 1;
                     self.unseen = true;
                     self.set_status(SessionStatus::AwaitingInput, at);
                 }
             }
             SessionEventKind::TurnEnded => {
+                if !matches!(self.status, SessionStatus::AwaitingInput) || !self.unseen {
+                    self.turns_done += 1;
+                }
                 self.unseen = true;
                 self.set_status(SessionStatus::AwaitingInput, at);
             }

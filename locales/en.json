@@ -389,6 +389,12 @@
       "cursor": "Cursor",
       "antigravity": "Antigravity"
     },
+    "operator": {
+      "level": "Lv {level}",
+      "title": "{name} · level {level} · {xp}/{next} XP (finished turns)",
+      "sessions_one": "{n} session done",
+      "sessions_other": "{n} sessions done"
+    },
     "provider_short": {
       "claude": "Claude",
       "codex": "Codex",
