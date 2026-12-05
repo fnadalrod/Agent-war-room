@@ -497,16 +497,26 @@ export function pixelScale(cssWidth: number): number {
   return 2;
 }
 
+/** Room left for a vertical scrollbar when the room on show scrolls (CSS pixels). */
+export const SCROLLBAR = 16;
+/** The least a room too tall for the window is shrunk to fit before it scrolls instead. */
+export const MIN_SHRINK = 0.75;
+
 /**
  * The largest scale (up to `pixelScale` for the width) whose layout fills `cssWidth` × `cssHeight`
  * with the room on show fitting in that height, so a short window draws smaller art instead of
  * shrinking a wide room into a square (and a tall lobby never makes the war room's names smaller).
- * If not even the smallest fits, its layout is used and the view shrinks.
+ * If not even the smallest fits, the view shrinks a little; past `MIN_SHRINK` the room keeps that
+ * scale and the full width (less a scrollbar) and `scrolls`: shrinking more would make a crowd unreadable.
  */
 export function fitOffice(view: WarRoomView, cssWidth: number, cssHeight: number, showArchived: boolean, now = 0, room: RoomName = "war") {
   for (let scale = pixelScale(cssWidth); ; scale--) {
     const office = layoutOffice(view, Math.floor(cssWidth / scale), showArchived, cssHeight / scale, now);
-    if (scale === 2 || office.bands[room].h * TILE * scale <= cssHeight) return { scale, office };
+    if (office.bands[room].h * TILE * scale <= cssHeight) return { scale, office, scrolls: false };
+    if (scale === 2) {
+      if (office.bands[room].h * TILE * scale * MIN_SHRINK <= cssHeight) return { scale, office, scrolls: false };
+      return { scale, office: layoutOffice(view, Math.floor((cssWidth - SCROLLBAR) / scale), showArchived, cssHeight / scale, now), scrolls: true };
+    }
   }
 }
 

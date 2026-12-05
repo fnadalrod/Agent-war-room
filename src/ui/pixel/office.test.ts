@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { aRoom, aSession, aSubagent, aView } from "../../test/fixtures";
 import type { SessionView } from "../../domain/attention";
-import { cabinetAtPoint, deskAtPoint, doorwayAtPoint, FOLD_AFTER, LINGER_MS, feetOf, findPath, fitOffice, fitViewport, layoutOffice, packRings, pixelScale, TILE, WALL_ROWS, WAR_WALL_ROWS } from "./office";
+import { cabinetAtPoint, deskAtPoint, doorwayAtPoint, FOLD_AFTER, LINGER_MS, feetOf, findPath, fitOffice, fitViewport, layoutOffice, packRings, pixelScale, SCROLLBAR, TILE, WALL_ROWS, WAR_WALL_ROWS } from "./office";
 import { type Actor, goals, step, subagentKey } from "./sim";
 import { lobbyCount } from "./paint";
 
@@ -274,6 +274,16 @@ describe("layoutOffice", () => {
     expect(lobby.office.bands.lobby.h * TILE * lobby.scale).toBeLessThanOrEqual(700);
     // A tall window keeps the largest scale for its width.
     expect(fitOffice(view, 1920, 1400, false).scale).toBe(pixelScale(1920));
+    expect(fitOffice(view, 1920, 1400, false).scrolls).toBe(false);
+  });
+  it("scrolls a crowd that does not fit the height even at the smallest scale, at full width", () => {
+    const view = aView(Array.from({ length: 14 }, (_, i) => aRoom(`r${i}`, sessions(`r${i}-`, 3))));
+    const { office, scale, scrolls } = fitOffice(view, 1200, 400, false);
+    expect(scale).toBe(2);
+    expect(scrolls).toBe(true);
+    expect(office.bands.war.h * TILE * scale).toBeGreaterThan(400);
+    expect(office.width * scale).toBeLessThanOrEqual(1200 - SCROLLBAR);
+    expect(office.width * scale).toBeGreaterThan(1200 - SCROLLBAR - TILE * scale);
   });
 });
 

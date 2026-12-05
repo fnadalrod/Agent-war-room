@@ -89,14 +89,17 @@ export function WarRoomScene({ view, store, showArchived, selectedId, selectedAg
   const closeMenu = useCallback(() => setMenu(null), []);
 
   // Fill the window below the header, filters and room tabs: a wide window gets a wide room.
-  const { office, scale } = useMemo(
+  const { office, scale, scrolls } = useMemo(
     // Laid out again on every change of the room, which is when a lingering repo may leave.
     () => fitOffice(view, cssWidth, cssHeight, showArchived, Date.now(), room),
     [view, cssWidth, cssHeight, showArchived, room],
   );
   // Live state for the paint loop, so it is not restarted on every render.
   const band = office.bands[room];
-  const fitted = fitViewport(office.width * scale, band.h * TILE * scale, available.width, available.height);
+  // A crowd too tall even at the smallest scale scrolls instead of shrinking to an unreadable stamp.
+  const fitted = fitViewport(office.width * scale, band.h * TILE * scale, available.width, scrolls ? Infinity : available.height);
+  // The room tabs line up with the canvas's left edge when it is centred narrower than the stage.
+  const inset = Math.max(0, Math.floor((available.width - fitted.width) / 2));
   const live = useRef({ office, scale, band, selectedId, selectedAgent, hovered: null as Hit | null, cabinet: null as string | null, door: false });
   live.current = {
     office,
@@ -194,7 +197,7 @@ export function WarRoomScene({ view, store, showArchived, selectedId, selectedAg
   return (
     <div className="pixel-room">
       <div className="pixel-stage" ref={box}>
-        <div className="segmented pixel-rooms" role="group" aria-label={copy.pixel.rooms}>
+        <div className="segmented pixel-rooms" role="group" aria-label={copy.pixel.rooms} style={{ marginLeft: inset }}>
           <button aria-pressed={!showClosed && room === "war"} onClick={() => switchRoom("war")}>
             {copy.pixel.warRoom}
           </button>
@@ -206,7 +209,7 @@ export function WarRoomScene({ view, store, showArchived, selectedId, selectedAg
           </button>
         </div>
         {showClosed && <ClosedShelf view={view} store={store} />}
-        <div className="pixel-viewport" ref={viewport}>
+        <div className="pixel-viewport" ref={viewport} data-scrolls={scrolls}>
           <canvas
             ref={canvas}
             // Fit both axes without changing the office layout or cropping any of the room.
@@ -234,9 +237,11 @@ export function WarRoomScene({ view, store, showArchived, selectedId, selectedAg
               e.preventDefault();
               setHovered(null);
               const r = e.currentTarget.getBoundingClientRect();
-              // Inside the stage, clear of its right and bottom edges.
-              const x = Math.max(0, Math.min(e.clientX - r.left, r.width - 250)) + e.currentTarget.offsetLeft;
-              const y = Math.max(0, Math.min(e.clientY - r.top, r.height - 270)) + e.currentTarget.offsetTop;
+              const stage = box.current?.getBoundingClientRect() ?? r;
+              // Inside the stage (where the room scrolls, inside what is on show), clear of its right and bottom edges.
+              const bottom = Math.min(r.bottom, stage.bottom);
+              const x = Math.max(0, Math.min(e.clientX - r.left, r.width - 250)) + r.left - stage.left;
+              const y = Math.max(Math.max(r.top, stage.top), Math.min(e.clientY, bottom - 270)) - stage.top;
               setMenu({ x, y, hit: found.hit });
             }}
             onClick={(e) => {

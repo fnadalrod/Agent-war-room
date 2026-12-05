@@ -1773,6 +1773,16 @@ button.icon.help {
   justify-content: center;
 }
 
+/* A crowd taller than the window even at the smallest scale: full width, scrolling down. */
+.pixel-viewport[data-scrolls="true"] {
+  align-items: flex-start;
+  overflow-y: auto;
+}
+
+.pixel-viewport[data-scrolls="true"] canvas {
+  max-height: none;
+}
+
 .pixel-stage > .empty {
   position: absolute;
   bottom: 12px;

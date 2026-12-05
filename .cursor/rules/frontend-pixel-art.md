@@ -23,9 +23,10 @@ console and the lobby next door. Classic and pixel views show the same state; th
   shrinks keeping its aspect ratio (smoothed while shrunk, `data-shrunk`). A window resize or the
   filters/banners changing height relays it out. `fitOffice` picks the largest scale whose layout
   fits the room on show in that height (a tall lobby never shrinks the war room), so a wide, short window gets a wide room with smaller art instead
-  of a shrunk square; only when even scale 2 is too tall does the view shrink. `fitViewport`
-  contains the whole room in both axes (including the border), centring it without document
-  scrolling. Hit tests use the fitted canvas content bounds.
+  of a shrunk square; only when even scale 2 is too tall does the view shrink, and past `MIN_SHRINK`
+  it `scrolls` instead (full width less `SCROLLBAR`, the viewport scrolls down; the desk menu stays in
+  view). Otherwise `fitViewport` contains the whole room in both axes (including the border), centring
+  it without document scrolling; the room tabs line up with the canvas's left edge. Hit tests use the fitted canvas content bounds.
 - **Logical pixels.** The art is drawn in low-resolution logical pixels (office width = that width /
   scale, scale 2–4: at most `pixelScale` for the width, lower if the height needs it); the canvas has one pixel per CSS pixel and `setTransform(scale)`
   blows the art up. Integer rects only; no smoothing. Names under the chairs use a finer font pixel
