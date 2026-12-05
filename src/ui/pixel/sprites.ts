@@ -1,77 +1,115 @@
 // Character sprites as pixel maps (one letter per pixel, "." is transparent), recoloured per agent.
-// 12×17 chibi agents seen from the front, back and side (arms hang along the torso, hands at its
-// bottom corners), seated from behind with a headset, and a 7×9 mini for subagents.
+// 16×22 chibi agents seen from the front, back and side: a big head with lit hair, eyes with a
+// catch-light that blink, a mouth, a collar, sleeves that hang along the torso with the hands at
+// its bottom corners; seated from behind with a headset, and lounging on a sofa.
 
-/** Palette keys: k outline, s skin, h/H hair, a hair highlight, e eyes, r cheeks, c/C shirt, p trousers, b shoes,
- *  m headset, l its light. */
+/** Palette keys: k outline, s skin, S skin shade, h/H hair, a hair highlight, e eyes, w their light,
+ *  o mouth, r cheeks, c/C shirt, t its collar, p/P trousers, b shoes, m headset, l its light. */
 export type Palette = Record<string, string>;
 export type Sprite = string[];
 
+/** Width of every sprite (the waving one is wider: its arm is up beside the head). */
+export const SPRITE_W = 16;
+/** How far above the feet each pose's top is (what bubbles, marks and hit boxes measure from). */
+export const STAND_TOP = 22;
+export const SEATED_TOP = 20;
+export const SOFA_TOP = 20;
+
+/** A symmetric row from its left half. */
+const sym = (half: string) => half + [...half].reverse().join("");
+/** Shades the right side (light comes from the top left): `from` the column on, `a` → `h` → `H`. */
+const shade = (row: string, from: number) => row.slice(0, from) + row.slice(from).replace(/a/g, "h").replace(/h/g, "H");
+
 const HEAD_FRONT = [
-  "...kkkkkk...",
-  "..khaahhhk..",
-  ".khaaahhhhk.",
-  ".khhhhhhHHk.",
-  ".khsshhsshk.",
-  ".kssssssssk.",
-  ".ksesSesSsk.",
-  ".ksrssssrsk.",
-  "..kSSssSSk..",
-  "...kkkkkk...",
+  sym("....kkkk"),
+  sym("..kkhhhh"),
+  shade(sym(".khhaahh"), 11),
+  shade(sym(".khaahhh"), 12),
+  shade(sym("khhhhhhh"), 12),
+  shade(sym("khhhshhs"), 12),
+  shade(sym("khssssss"), 13),
+  sym("kssewsss").replace(/s(?=k$)/, "S"),
+  sym("ksseesss"),
+  sym("kSrsssso"),
+  sym(".kSsssss"),
+  sym("..kkSSSS"),
 ];
 const HEAD_BACK = [
-  "...kkkkkk...",
-  "..khaahhhk..",
-  ".khaaahhhhk.",
-  ".khhhhhhHHk.",
-  ".khhhhhhHHk.",
-  ".khhhhhhHHk.",
-  ".kHhhhhhhHk.",
-  ".kHhhhhhHHk.",
-  "..kHhhhhHk..",
-  "...kkkkkk...",
+  sym("....kkkk"),
+  sym("..kkhhhh"),
+  shade(sym(".khhaahh"), 11),
+  shade(sym(".khaahhh"), 12),
+  shade(sym("khhhhhhh"), 12),
+  shade(sym("khhhhhhh"), 11),
+  shade(sym("khhhhhhh"), 10),
+  shade(sym("kHhhhhhh"), 10),
+  shade(sym("kHhhhhhh"), 9),
+  shade(sym(".kHhhhhh"), 9),
+  sym("..kHHhhh").replace(/h/g, "H"),
+  sym("...kkkkk"),
 ];
 const HEAD_SIDE = [
-  "...kkkkk....",
-  "..khaahhk...",
-  ".khaaahhHk..",
-  ".khaaahhHk..",
-  ".khhhhhssk..",
-  ".khhhhsssk..",
-  ".khhhhsesk..",
-  ".kHhhsssrk..",
-  "..kHssssk...",
-  "...kkkkk....",
+  "....kkkkkk......",
+  "...khhaaahk.....",
+  "..khaaahhhhk....",
+  "..khhhhhhhhHk...",
+  ".khhhhhhhhhHk...",
+  ".khhhhhhssshk...",
+  ".kHhhhhsssssk...",
+  ".kHhhhssssewk...",
+  ".kHHhssssseek...",
+  "..kHhsssrssok...",
+  "...kHSsssssk....",
+  "....kkSSSSk.....",
 ];
-const TORSO = ["..kccSScck..", ".kCccCcccCk.", ".kCccCclcCk.", ".ksccCcccsk.", "..kPPppPPk.."];
-const TORSO_SIDE = ["...kcccck...", "...kcCcck...", "...kcClck...", "...kcScck...", "...kppppk..."];
+const TORSO = [
+  sym(".....kSS"),
+  sym("...kkcct"),
+  sym("..kCccct"),
+  sym("..kCkccc"),
+  sym("..kCkccc"),
+  sym("..kSskcc"),
+  sym("...kPPpp"),
+];
+const TORSO_SIDE = [
+  "......kSSk......",
+  ".....kccctk.....",
+  ".....kcCcck.....",
+  ".....kcCcck.....",
+  ".....kcCcck.....",
+  ".....kcsSck.....",
+  ".....kPPppk.....",
+];
 const LEGS = {
-  stand: ["..kPp..pPk..", "..kbb..bbk.."],
-  a: ["..kPp..pPk..", "..kbb...kk.."],
-  b: ["..kPp..pPk..", "...kk..bbk.."],
+  stand: [sym("....kPpk"), sym("....kPpk"), sym("...kbbbk")],
+  a: ["....kPpkkpPk....", "....kPpkkbbk....", "...kbbbk.kk....."],
+  b: ["....kPpkkpPk....", "....kbbkkpPk....", ".....kk.kbbbk..."],
 };
 const LEGS_SIDE = {
-  stand: ["...kppk.....", "...kbbk....."],
-  a: ["..kpk.kpk...", "..kbk.kbk..."],
-  b: ["...kppk.....", "...kbbk....."],
+  stand: [".....kPpk.......", ".....kPpk.......", ".....kbbbk......"],
+  a: [".....kPkPk......", "....kPk.kPk.....", "....kbk..kbbk..."],
+  b: [".....kPpk.......", ".....kPpk.......", ".....kbbbk......"],
 };
+/** From behind, at the console: the headset's band over the hair and a cup with its light on each side. */
 const SEATED = [
-  "...kkkkkk...",
-  "..kmmmmmmk..",
-  ".khaaahhhhk.",
-  ".khhhhhhHHk.",
-  ".mhhhhhhHHm.",
-  ".lhhhhhHHHl.",
-  ".kHhhhhhhHk.",
-  ".kHhhhhhHHk.",
-  "..kHhhhhHk..",
-  "..kkkkkkkk..",
-  ".kCccccccCk.",
-  ".kCccCCccCk.",
-  ".kCCccccCCk.",
+  sym("....kkkk"),
+  sym("..kkmmmm"),
+  shade(sym(".khhaahh"), 11),
+  shade(sym(".khaahhh"), 12),
+  shade(sym("khhhhhhh"), 12),
+  shade(sym("mhhhhhhh"), 11),
+  shade(sym("lhhhhhhh"), 10),
+  shade(sym("mHhhhhhh"), 10),
+  shade(sym(".kHhhhhh"), 9),
+  sym("..kHHhhh").replace(/h/g, "H"),
+  sym(".kkkkcct"),
+  sym("kCcccccc"),
+  sym("kCcCcccc"),
+  sym("kCcCcccc"),
+  sym("kCCccccc"),
 ];
-/** Typing: the shoulders shift as the hands move (out of sight, on the console). */
-const SEATED_TYPING = [...SEATED.slice(0, 10), ".kCccccccCk.", ".kcCccCCcCk.", ".kCccccCCck."];
+/** Typing: the elbows shift as the hands move (out of sight, on the console). */
+const SEATED_TYPING = [...SEATED.slice(0, 12), sym("kcCccccc"), sym("kCccCccc"), sym("kCCccccc")];
 
 export type Facing = "down" | "up" | "left" | "right";
 
@@ -82,26 +120,40 @@ export function body(facing: Facing, walking: boolean, frame: number): Sprite {
   return [...(facing === "up" ? HEAD_BACK : HEAD_FRONT), ...TORSO, ...LEGS[legs]];
 }
 
-/** Seated at the console, seen from behind, with a headset; the shoulders move while typing. */
+/** Seated at the console, seen from behind, with a headset; the elbows move while typing. */
 export function seated(typing: boolean, frame: number): Sprite {
   return typing && frame % 2 === 1 ? SEATED_TYPING : SEATED;
 }
 
-/** Seated with the right hand up, waving beside the head (13 wide). */
+/** Seated with the right hand up, waving beside the head (18 wide). */
 export function waving(frame: number): Sprite {
   const up = frame % 2 === 1;
   const arm: Record<number, string> = up
-    ? { 2: "kk", 3: "sk", 4: "sk", 5: "ck", 6: "ck", 7: "ck", 8: "ck", 9: "ck" }
-    : { 3: "kk", 4: "sk", 5: "sk", 6: "ck", 7: "ck", 8: "ck", 9: "ck" };
+    ? { 1: "kk", 2: "sk", 3: "sk", 4: "Sk", 5: "ck", 6: "ck", 7: "ck", 8: "ck", 9: "ck", 10: "ck" }
+    : { 3: "kk", 4: "sk", 5: "sk", 6: "Sk", 7: "ck", 8: "ck", 9: "ck", 10: "ck" };
   return SEATED.map((row, i) => {
-    const wide = `${row}.`;
-    if (i === 10) return `${wide.slice(0, 10)}cck`;
-    return arm[i] ? wide.slice(0, 11) + arm[i] : wide;
+    const wide = `${row}..`;
+    if (i === 11) return `${wide.slice(0, 15)}cck`;
+    return arm[i] ? wide.slice(0, 16) + arm[i] : wide;
   });
 }
 
 /** Seated on a sofa, facing us (the sofa hides the legs). */
-export const lounging: Sprite = [...HEAD_FRONT, ...TORSO];
+export const lounging: Sprite = [...HEAD_FRONT, ...TORSO, sym("...kPPPP")];
+
+/** The eyes closed for a moment: the catch-light row goes to skin, the eye row to a lash line. */
+export function blink(sprite: Sprite): Sprite {
+  const first = sprite.findIndex((row) => row.includes("e"));
+  if (first < 0) return sprite;
+  return sprite.map((row, i) =>
+    i === first ? row.replace(/[ew]/g, "s") : i === first + 1 ? row.replace(/e/g, "k").replace(/w/g, "s") : row,
+  );
+}
+
+/** A blink lasts two frames of every ~70, at a moment of its own for each agent. */
+export function blinking(frame: number, seed: number): boolean {
+  return (frame + (seed % 97)) % 71 < 2;
+}
 
 export const MINI: Sprite = ["..kkk..", ".khhhk.", "khhhhhk", "ksesesk", ".ksssk.", "kccCcck", "kCclcCk", ".kpkpk.", ".kk.kk."];
 
@@ -146,11 +198,14 @@ export function palette(provider: string, seed: number): Palette {
     S,
     h,
     H,
-    a: hairHighlight(h),
+    a: mix(h, "#ffffff", 0.3),
     e: "#140f1c",
+    w: "#ffffff",
+    o: mix(S, "#5a1f2a", 0.55),
     r: "#e79a8f",
     c,
     C,
+    t: mix(c, "#ffffff", 0.35),
     p: "#343a52",
     P: "#272c40",
     b: "#1d1824",
@@ -159,10 +214,11 @@ export function palette(provider: string, seed: number): Palette {
   };
 }
 
-/** A small lit patch keeps dark hair readable against the room. */
-function hairHighlight(color: string): string {
-  const channels = color.slice(1).match(/../g)!;
-  return `#${channels.map((c) => Math.round(parseInt(c, 16) * 0.72 + 255 * 0.28).toString(16).padStart(2, "0")).join("")}`;
+/** `color` moved `amount` of the way to `to` (both #rrggbb). */
+function mix(color: string, to: string, amount: number): string {
+  const a = color.slice(1).match(/../g)!.map((c) => parseInt(c, 16));
+  const b = to.slice(1).match(/../g)!.map((c) => parseInt(c, 16));
+  return `#${a.map((v, i) => Math.round(v + (b[i] - v) * amount).toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** Draws a sprite with its top-left at (x, y); `flip` mirrors it (left-facing). */

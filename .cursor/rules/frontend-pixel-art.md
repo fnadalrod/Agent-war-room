@@ -74,16 +74,23 @@ console and the lobby next door. Classic and pixel views show the same state; th
   every 18 seconds, changing partners each social round; bubbles take turns only with a nearby partner. On the first frame and on a new width the scene re-seats everyone
   instead (no parade); when the floor is laid out again (a session arrives or closes), an agent whose
   desk or slot moved appears there at once (`step`) rather than getting up and marching.
-- **`sprites.ts`**: 12×17 chibi agents as pixel maps (front, back, side, walk frames), seated from
-  behind with a headset, waving (hand up beside the head, part of the sprite), lounging. Principals and subagents use the same full-size bodies; hit targets match. Arms hang inside the silhouette: nothing may stick out of the torso's outline
+- **`sprites.ts`**: 16×22 chibi agents as pixel maps (front, back, side, walk frames; symmetric rows
+  written as left halves, `sym`, shaded from the top left, `shade`): lit hair, eyes with a catch-light
+  that `blink` now and then (`blinking`, per agent), a mouth, collar and sleeves; seated from behind
+  with a headset whose cups carry a light, waving (hand up beside the head, part of the sprite, 18
+  wide), lounging. Bubbles, marks and hit boxes measure from `STAND_TOP` / `SEATED_TOP` / `SOFA_TOP`. Principals and subagents use the same full-size bodies; hit targets match. Arms hang inside the silhouette: nothing may stick out of the torso's outline
   (`sprites.test.ts` checks it). Never draw limbs as separate overlays. **The shirt is the agent**:
   Claude orange, Codex white, Cursor charcoal, Antigravity blue; hair and skin from the session's crew
   operator (`hash("op:" + operator.id)`, so the same person comes back on every session), else `hash(id)`.
 - **A repo's own room**: with one repo picked in the sidebar the scene gets `focus` (its id and
   name): the screen wall's title is the repo in its colour (`repoAccent`), and the board drops the
-  repo from its lines (one zone on the floor). The lobby is drawn from the view without the repo
+  repo from its lines (one zone on the floor). It may come closer: `fitOffice(…, close)` tries
+  scales up to `CLOSE_SCALE` when the height allows. The lobby is drawn from the view without the repo
   filter.
-- **`paint.ts`**: dark panel floor with a faint grid; the screen wall is one wide board listing what
+- **`paint.ts`**: dark panel floor with a faint grid, lit panel edges, rivets and seeded vents and
+  scuffs; consoles cast a shadow on their pad, with a lit left flank and a dark right one; screens
+  glow in their status colour (`screenGlow`), with scanlines and a glint, and spill that light over
+  the floor in front (`deskLight`, pulsing when it needs you); the screen wall is one wide board listing what
   waits for you in order (`boardEntries`: ! needs you pulsing, hourglass stuck, OK finished; repo · title; when it
   overflows it turns pages every `BOARD_PAGE_MS` with a "2/3" footer, dots and a countdown bar,
   `boardPage` deciding by the clock so paint and click agree; a line is clickable, `boardEntryAt` →

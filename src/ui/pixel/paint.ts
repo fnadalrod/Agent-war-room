@@ -5,7 +5,7 @@ import { copy } from "../../domain/copy";
 import { drawText, fit, HOURGLASS, textWidth, wrap } from "./font";
 import { type Desk, type Office, type Point, type Prop, type Rect, type Zone, TILE, WALL_ROWS, WAR_WALL_ROWS, feetOf, ringY } from "./office";
 import { type Actor, hash, subagentKey } from "./sim";
-import { body, drawSprite, lounging, palette, seated, waving } from "./sprites";
+import { SEATED_TOP, SOFA_TOP, SPRITE_W, STAND_TOP, blink, blinking, body, drawSprite, lounging, palette, seated, waving } from "./sprites";
 
 export const COLOR: Record<AttentionView, string> = {
   needs_you: "#f25555",
@@ -125,6 +125,9 @@ export function paintOffice(ctx: CanvasRenderingContext2D, office: Office, st: P
     }
   }
 
+  // Every lit console spills its screen's light over its pad and the chair.
+  for (const zone of office.zones) for (const d of zone.desks) deskLight(ctx, d, st.frame);
+
   // Everything that stands on the floor, back to front.
   const drawables: Array<{ y: number; draw: () => void }> = [];
   for (const zone of office.zones) {
@@ -195,6 +198,17 @@ function floor(ctx: CanvasRenderingContext2D, office: Office) {
       if ((r + c) % 2 === 0) rect(ctx, x + 1, y + 1, TILE - 2, TILE - 2, UI.panel);
       rect(ctx, x, y, TILE, 1, UI.seam);
       rect(ctx, x, y, 1, TILE, UI.seam);
+      // Each panel's lit top-left edge and a rivet in its corner; now and then a vent or scuffs.
+      rect(ctx, x + 1, y + 1, TILE - 2, 1, "#111a2c");
+      rect(ctx, x + 2, y + 2, 1, 1, "#1d2840");
+      const n = rand(r * 131 + c * 17);
+      if (n < 0.06) {
+        rect(ctx, x + 4, y + 5, 8, 6, "#0a1020");
+        for (let i = 0; i < 3; i++) rect(ctx, x + 5, y + 6 + i * 2, 6, 1, "#16213a");
+      } else if (n < 0.16) {
+        rect(ctx, x + 3 + Math.floor(n * 50) % 8, y + 6 + Math.floor(n * 90) % 6, 3, 1, "#0f1728");
+        rect(ctx, x + 6 + Math.floor(n * 70) % 6, y + 10, 2, 1, "#0f1728");
+      }
     }
   }
   withAlpha(ctx, 0.08, () => {
@@ -751,11 +765,17 @@ function desk(ctx: CanvasRenderingContext2D, d: Desk, st: PaintState) {
   const s = d.session;
   const top = d.desk.y;
   withAlpha(ctx, s.archived ? 0.45 : 1, () => {
-    // Back housing, sloped work surface, front face with a light strip.
+    // Its shadow on the pad, then back housing, sloped work surface, front face with a light strip.
+    withAlpha(ctx, 0.45, () => armor(ctx, x + 3, top + 2, w - 4, 16, 3, "#02050c"));
     armor(ctx, x + 1, top - 1, w - 2, 16, 3, UI.metalDark);
+    // Light from the top left: a lit left flank and top edge, a darker right flank.
+    rect(ctx, x + 2, top + 2, 1, 11, "#2b3851");
+    rect(ctx, x + w - 3, top + 2, 1, 11, "#0b101b");
+    rect(ctx, x + 4, top - 1, w - 8, 1, "#33415c");
     armor(ctx, x + 2, top + 3, w - 4, 9, 2, UI.metalTop);
     rect(ctx, x + 4, top + 3, w - 8, 1, "#576a80");
     rect(ctx, x + 4, top + 10, w - 8, 4, UI.metal);
+    rect(ctx, x + 4, top + 13, w - 8, 1, "#161d2c");
     for (const vx of [x + 3, x + w - 7]) {
       rect(ctx, vx, top + 11, 3, 1, UI.metalDark);
       rect(ctx, vx, top + 13, 3, 1, UI.metalDark);
@@ -792,6 +812,26 @@ function desk(ctx: CanvasRenderingContext2D, d: Desk, st: PaintState) {
       rect(ctx, x + w - 14 + i * 2, top + 8 - i, 1, 1 + i, i < cost ? "#fbbf24" : "#1a2438");
     }
   });
+}
+
+/** The colour a console's screen throws around. */
+function screenGlow(s: SessionView): string {
+  if (stalled(s)) return STALLED;
+  return { needs_you: COLOR.needs_you, finished: "#38bdf8", working: "#34d27a", idle: "#64748b", offline: "#000000" }[s.attention];
+}
+
+/** The screen's light on the floor in front of a console: a soft fan, pulsing when it needs you. */
+function deskLight(ctx: CanvasRenderingContext2D, d: Desk, frame: number) {
+  const s = d.session;
+  if (s.attention === "offline" || s.archived) return;
+  const color = screenGlow(s);
+  const cx = d.cell.x + Math.floor(d.cell.w / 2);
+  const top = d.desk.y + 14;
+  const pulse = s.attention === "needs_you" ? (frame % 12 < 6 ? 1.4 : 0.8) : 1;
+  for (let i = 0; i < 6; i++) {
+    const half = 8 + i * 3;
+    withAlpha(ctx, (0.09 - i * 0.013) * pulse, () => rect(ctx, cx - half, top + i * 4, half * 2, 4, color));
+  }
 }
 
 /** Frames since this session's console lit up (it lights up the first time it is painted). */
@@ -833,13 +873,20 @@ export function coinStack(usd: number): number {
 }
 
 function monitor(ctx: CanvasRenderingContext2D, x: number, y: number, s: SessionView, frame: number) {
+  // The screen's own light around it, in the colour of what it shows.
+  if (s.attention !== "offline") withAlpha(ctx, 0.16, () => rect(ctx, x - 2, y - 1, 20, 13, screenGlow(s)));
   rect(ctx, x + 6, y + 10, 4, 2, UI.metalDark);
   rect(ctx, x, y, 16, 11, "#0b101c");
   rect(ctx, x, y, 16, 1, UI.metalEdge);
+  rect(ctx, x + 15, y + 1, 1, 10, "#070a12");
   const sx = x + 1;
   const sy = y + 1;
   const bg = { needs_you: "#4a0f14", finished: "#0b2f4a", working: "#07301a", idle: "#141a2e", offline: "#050608" }[s.attention];
   rect(ctx, sx, sy, 14, 9, stalled(s) ? "#3f2a05" : bg);
+  // Scanlines.
+  withAlpha(ctx, 0.18, () => {
+    for (let i = 1; i < 9; i += 2) rect(ctx, sx, sy + i, 14, 1, "#000");
+  });
   const seed = hash(s.id);
   if (stalled(s)) {
     drawText(ctx, HOURGLASS, sx + 5, sy + 2, frame % 10 < 7 ? STALLED : "#78500a");
@@ -859,6 +906,10 @@ function monitor(ctx: CanvasRenderingContext2D, x: number, y: number, s: Session
     rect(ctx, sx + 1 + (t < 20 ? t / 2 : 20 - t / 2), sy + 3 + ((t >> 2) % 3), 2, 2, "#475569");
   }
   withAlpha(ctx, 0.25, () => rect(ctx, sx, sy, 14, 1, "#ffffff"));
+  // A glint across the glass.
+  withAlpha(ctx, 0.12, () => {
+    for (let i = 0; i < 4; i++) rect(ctx, sx + 8 + i, sy + 1 + i, 2, 1, "#ffffff");
+  });
   // Context used, on the bottom bezel: amber, then red (blinking) before it compacts.
   const ratio = contextRatio(s);
   if (ratio != null && s.attention !== "offline") {
@@ -1054,21 +1105,23 @@ function agent(ctx: CanvasRenderingContext2D, actor: Actor, session: SessionView
   // A session's own agent looks like its crew operator, whichever session they are on.
   const seed = hash(!actor.owner && session?.operator ? `op:${session.operator.id}` : actor.id);
   const pal = palette(session?.provider ?? "claude", seed);
-  const x = Math.round(actor.x) - 6;
+  const x = Math.round(actor.x) - SPRITE_W / 2;
   const feet = Math.round(actor.y);
   const typing = session?.attention === "working" && !stalled(session);
+  const eyes = (sprite: string[]) => (blinking(st.frame, seed) ? blink(sprite) : sprite);
   withAlpha(ctx, actor.leaving || session?.archived ? 0.5 : 1, () => {
-    // Soft shadow under the feet.
-    withAlpha(ctx, 0.3, () => rect(ctx, x + 2, feet - 1, 8, 2, "#000"));
+    // Soft shadow under the feet: a darker core in a wider haze.
+    withAlpha(ctx, 0.18, () => rect(ctx, x + 1, feet - 2, SPRITE_W - 2, 3, "#000"));
+    withAlpha(ctx, 0.3, () => rect(ctx, x + 3, feet - 1, SPRITE_W - 6, 2, "#000"));
     if (actor.pose === "desk") {
       const sprite = session?.attention === "needs_you" ? waving(Math.floor(st.frame / 3)) : seated(typing, Math.floor(st.frame / 2));
-      drawSprite(ctx, sprite, x, feet - 18, pal);
+      drawSprite(ctx, sprite, x, feet - SEATED_TOP, pal);
     } else if (actor.pose === "sofa") {
-      drawSprite(ctx, lounging, x, feet - 16, pal);
+      drawSprite(ctx, eyes(lounging), x, feet - SOFA_TOP, pal);
     } else {
       const walking = actor.pose === "walk";
       const bob = walking && Math.floor(actor.walked / 4) % 2 === 1 ? -1 : 0;
-      drawSprite(ctx, body(actor.dir, walking, Math.floor(actor.walked / 4)), x, feet - 17 + bob, pal, actor.dir === "left");
+      drawSprite(ctx, eyes(body(actor.dir, walking, Math.floor(actor.walked / 4))), x, feet - STAND_TOP + bob, pal, actor.dir === "left");
     }
   });
 }
@@ -1116,8 +1169,8 @@ function toolBubble(ctx: CanvasRenderingContext2D, agent: SubagentView, fx: numb
   const glyph = toolGlyph(agent.last_tool);
   if (!glyph) return;
   const bob = (frame + hash(agent.id)) % 6 < 3 ? -1 : 0;
-  const x = Math.round(side === "right" ? fx + 4 : side === "left" ? fx - 11 : fx - 3);
-  const y = Math.round((side ? fy - 21 : fy - 26) + bob);
+  const x = Math.round(side === "right" ? fx + 6 : side === "left" ? fx - 13 : fx - 3);
+  const y = Math.round((side ? fy - STAND_TOP - 4 : fy - STAND_TOP - 9) + bob);
   // Secondary information: a dim chip, never as loud as the attention bubbles.
   withAlpha(ctx, 0.85, () => {
     rect(ctx, x, y, 7, 7, "#0b1220");
@@ -1135,7 +1188,7 @@ function chatting(actor: Actor, st: PaintState): boolean {
 
 function bubble(ctx: CanvasRenderingContext2D, actor: Actor, s: SessionView, frame: number, talking: boolean) {
   if (actor.pose === "walk") return;
-  const top = Math.round(actor.y) - (actor.pose === "desk" ? 18 : actor.pose === "sofa" ? 16 : 17) - 11;
+  const top = Math.round(actor.y) - (actor.pose === "desk" ? SEATED_TOP : actor.pose === "sofa" ? SOFA_TOP : STAND_TOP) - 11;
   // Beside the waving hand when it needs you, above the head otherwise.
   const x = Math.round(actor.x) - 4 - (s.attention === "needs_you" && actor.pose === "desk" ? 6 : 0);
   let text: string | null = null;

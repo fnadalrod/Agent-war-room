@@ -20,6 +20,7 @@ import {
 } from "./office";
 import { boardEntryAt, paintOffice, subagentOf } from "./paint";
 import { type Actor, goals, step } from "./sim";
+import { STAND_TOP } from "./sprites";
 
 type Props = {
   view: WarRoomView;
@@ -58,14 +59,14 @@ function sceneHit(office: Office, room: RoomName, actors: Map<string, Actor>, p:
 function hitTest(office: Office, actors: Map<string, Actor>, p: Point): Hit | null {
   const sessionOf = (id: string) => office.zones.flatMap((z) => z.desks).find((d) => d.session.id === id)?.session;
   for (const actor of actors.values()) {
-    if (actor.owner == null || !(p.x >= actor.x - 7 && p.x <= actor.x + 6 && p.y >= actor.y - 19 && p.y <= actor.y + 1)) continue;
+    if (actor.owner == null || !(p.x >= actor.x - 9 && p.x <= actor.x + 8 && p.y >= actor.y - STAND_TOP - 1 && p.y <= actor.y + 1)) continue;
     const session = sessionOf(actor.owner);
     const agent = session && subagentOf(session, actor);
     if (session && agent) return { session, agent };
   }
   for (const actor of actors.values()) {
     if (actor.owner != null) continue;
-    if (p.x >= actor.x - 7 && p.x <= actor.x + 6 && p.y >= actor.y - 19 && p.y <= actor.y + 1) {
+    if (p.x >= actor.x - 9 && p.x <= actor.x + 8 && p.y >= actor.y - STAND_TOP - 1 && p.y <= actor.y + 1) {
       const session = sessionOf(actor.id);
       if (session) return { session, agent: null };
     }
@@ -96,8 +97,8 @@ export function WarRoomScene({ view, store, showArchived, room, showClosed, onRo
   // Fill the window below the header, filters and room tabs: a wide window gets a wide room.
   const { office, scale, scrolls } = useMemo(
     // Laid out again on every change of the room, which is when a lingering repo may leave.
-    () => fitOffice(view, cssWidth, cssHeight, showArchived, Date.now(), room),
-    [view, cssWidth, cssHeight, showArchived, room],
+    () => fitOffice(view, cssWidth, cssHeight, showArchived, Date.now(), room, focus != null && room === "war"),
+    [view, cssWidth, cssHeight, showArchived, room, focus != null],
   );
   // Live state for the paint loop, so it is not restarted on every render.
   const band = office.bands[room];

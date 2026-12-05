@@ -514,6 +514,9 @@ export function pixelScale(cssWidth: number): number {
   return 2;
 }
 
+/** The largest scale a repo's own room may take. */
+export const CLOSE_SCALE = 5;
+
 /** Room left for a vertical scrollbar when the room on show scrolls (CSS pixels). */
 export const SCROLLBAR = 16;
 /** The least a room too tall for the window is shrunk to fit before it scrolls instead. */
@@ -526,8 +529,9 @@ export const MIN_SHRINK = 0.75;
  * If not even the smallest fits, the view shrinks a little; past `MIN_SHRINK` the room keeps that
  * scale and the full width (less a scrollbar) and `scrolls`: shrinking more would make a crowd unreadable.
  */
-export function fitOffice(view: WarRoomView, cssWidth: number, cssHeight: number, showArchived: boolean, now = 0, room: RoomName = "war") {
-  for (let scale = pixelScale(cssWidth); ; scale--) {
+export function fitOffice(view: WarRoomView, cssWidth: number, cssHeight: number, showArchived: boolean, now = 0, room: RoomName = "war", close = false) {
+  // A repo's own room has few consoles: it may come closer (bigger art) as far as the height allows.
+  for (let scale = close ? Math.max(pixelScale(cssWidth), CLOSE_SCALE) : pixelScale(cssWidth); ; scale--) {
     const office = layoutOffice(view, Math.floor(cssWidth / scale), showArchived, cssHeight / scale, now);
     if (office.bands[room].h * TILE * scale <= cssHeight) return { scale, office, scrolls: false };
     if (scale === 2) {
