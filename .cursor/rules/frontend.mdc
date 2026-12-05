@@ -40,6 +40,9 @@ alwaysApply: false
   "?" button hides — the key still works).
 - New data from the core: add it in `view.rs`, regenerate, then fixtures (`src/test/fixtures.ts`) and
   the demo (`demoGateway.ts`) — the demo is what screenshots show.
+- Controls: header tools and the preview's action row share `--control-h` and `--radius-sm`, grouped by
+  `.divider`s (hidden with the preview open); chips, badges and tags never break inside, a crowded
+  row wraps whole items; folded filters are a bare button. New header controls follow the same rule.
 - Styling: one `ui/styles.css` on tokens. `--c` = attention color via `data-attention`; `--k` = skill
   source color via `data-source`; amber `#f59e0b` = stalled. No CSS framework, no inline colors.
 - The crew operator (`SessionView.operator`, see `domain-model.mdc`) shows through `OperatorBadge`

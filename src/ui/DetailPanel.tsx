@@ -20,7 +20,20 @@ import {
   type TimelineEntryView,
 } from "../domain/attention";
 import { copy } from "../domain/copy";
-import { CheckIcon, GoIcon, PlayIcon, ReadIcon, RobotIcon, TerminalIcon, WarnIcon, XIcon } from "./icons";
+import {
+  ArchiveIcon,
+  BellIcon,
+  BellOffIcon,
+  CheckIcon,
+  GoIcon,
+  PlayIcon,
+  ReadIcon,
+  RestoreIcon,
+  RobotIcon,
+  TerminalIcon,
+  WarnIcon,
+  XIcon,
+} from "./icons";
 import { CopyButton } from "./CopyButton";
 import { Markdown } from "./Markdown";
 import { ChangesSection, DiffView } from "./Changes";
@@ -364,10 +377,10 @@ function Actions({ s, store, onRead }: { s: SessionView; store: WarRoomStore; on
       )}
       <span className="spacer" />
       <button className="ghost" onClick={() => store.toggleMute(s)}>
-        {s.muted ? copy.detail.unmute : copy.detail.mute}
+        {s.muted ? <BellIcon size={14} /> : <BellOffIcon size={14} />} {s.muted ? copy.detail.unmute : copy.detail.mute}
       </button>
       <button className="ghost" onClick={() => store.toggleArchive(s)}>
-        {s.archived ? copy.detail.unarchive : copy.detail.archive}
+        {s.archived ? <RestoreIcon size={14} /> : <ArchiveIcon size={14} />} {s.archived ? copy.detail.unarchive : copy.detail.archive}
       </button>
     </div>
   );

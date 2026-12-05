@@ -2785,3 +2785,145 @@ pre.diff [data-line="file"] {
   flex-shrink: 0;
   gap: 6px;
 }
+
+/* ---------- Polish: one control system ----------
+ * Every control in the header and the preview's action row is the same height and corner, grouped
+ * by thin dividers; labels never break inside a chip or badge; folded filters are a plain button. */
+:root {
+  --control-h: 32px;
+}
+
+button.primary {
+  color: #fff;
+  font-weight: 600;
+}
+
+.topbar-tools {
+  gap: 8px;
+}
+
+.topbar-tools > button,
+.topbar-tools > .today,
+.topbar-tools > .toggle,
+.topbar-tools > .segmented,
+.topbar-tools > .crew-menu > button,
+.topbar-tools > .agents-menu > button,
+.topbar-tools > .settings-menu > button,
+.detail-actions > button {
+  height: var(--control-h);
+}
+
+.topbar-tools > button.icon,
+.topbar-tools > .settings-menu > button {
+  width: var(--control-h);
+}
+
+.topbar-tools > .segmented button {
+  height: 100%;
+}
+
+.topbar-tools > .today {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.divider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+}
+
+/* The archived switch reads as a control, like its neighbours. */
+.topbar-tools > .toggle {
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.topbar-tools > .toggle:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+
+.topbar-tools > .toggle:has(input:checked) {
+  border-color: color-mix(in srgb, var(--finished) 55%, transparent);
+  background: color-mix(in srgb, var(--finished) 14%, var(--surface));
+  color: var(--text);
+}
+
+.toggle input {
+  accent-color: var(--finished);
+  margin: 0;
+}
+
+.topbar-tools > .drinking-bird {
+  height: var(--control-h);
+  border-radius: var(--radius-sm);
+}
+
+.app[data-detail="true"] .topbar-tools .divider {
+  display: none;
+}
+
+/* Chips and badges keep their words together; a crowded card row wraps whole items instead. */
+.chip,
+.badge,
+.tag,
+.agent-tag {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.card-top {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+/* The preview: actions in one row of equal controls, the panel lifted off the page. */
+.detail-actions {
+  gap: 8px;
+}
+
+.detail-actions > button.ghost {
+  color: var(--text-2);
+}
+
+.detail-head {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 7%, var(--surface)), var(--surface) 70%);
+}
+
+.detail-body section + section {
+  border-top-color: color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+/* Folded filters: just the button (and what is active), no empty panel. */
+.filters.folded {
+  margin-bottom: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.filters.folded[data-active="true"] .filter-toggle {
+  color: var(--text);
+  background: color-mix(in srgb, var(--finished) 14%, transparent);
+}
+
+/* With the preview open the header still keeps to two lines: tighter controls, the switch's state
+ * shown by its colour alone. */
+.app[data-detail="true"] .topbar-tools > .toggle,
+.app[data-detail="true"] .topbar-tools > .today,
+.app[data-detail="true"] .topbar-tools > button.ghost {
+  padding-inline: 8px;
+}
+
+.app[data-detail="true"] .topbar-tools > .toggle input {
+  display: none;
+}

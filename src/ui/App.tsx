@@ -72,6 +72,7 @@ export function App({ store, language, onLanguageChange }: Props) {
           <button className="icon new-session" onClick={() => store.openLauncher()} title={copy.launch.buttonTitle} aria-label={copy.launch.button}>
             <PlusIcon size={16} />
           </button>
+          <span className="divider" aria-hidden />
           <button className="primary next" onClick={() => store.goNext()} title={copy.topbar.nextTitle}>
             <GoIcon size={14} /> {copy.topbar.next}
           </button>
@@ -80,6 +81,7 @@ export function App({ store, language, onLanguageChange }: Props) {
               {copy.topbar.allSeen}
             </button>
           )}
+          <span className="divider" aria-hidden />
           <div className="segmented" role="group" aria-label={copy.topbar.view}>
             <button aria-pressed={mode === "classic"} onClick={() => setMode("classic")}>
               {copy.topbar.classic}
@@ -94,6 +96,7 @@ export function App({ store, language, onLanguageChange }: Props) {
               {copy.topbar.archived} <span className="muted">{archivedCount(view)}</span>
             </label>
           )}
+          <span className="divider" aria-hidden />
           <DrinkingBird
             active={state.autoApprove ?? false}
             count={fullView?.auto_approved ?? 0}
