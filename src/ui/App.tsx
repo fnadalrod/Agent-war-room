@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useState } from "react";
 import type { WarRoomStore } from "../application/warRoomStore";
-import { agentName, deskName, money, type Place, PLACES, tokenCount, type WarRoomView } from "../domain/attention";
+import { agentName, deskName, money, type Place, PLACES, providerName, tokenCount, type WarRoomView } from "../domain/attention";
+import type { OperatorView } from "../domain/generated/OperatorView";
 import type { WarRoomState } from "../application/warRoomStore";
 import { applyFilter, countBy, launchableAgents, mixesAgents } from "../domain/attention";
 import { copy } from "../domain/copy";
@@ -183,6 +184,8 @@ export function App({ store, language, onLanguageChange }: Props) {
           heading={reader.heading}
           title={reader.title}
           text={reader.text}
+          meta={reader.meta}
+          narrator={reader.narrator}
           onLink={(url) => store.openExternal(url)}
           onClose={() => store.closeReader()}
         />
@@ -209,12 +212,20 @@ function legacyPlace(): Place {
 }
 
 /** What the open reader shows: a session's final answer, or its subagent's (once its preview loaded). */
-function readerContent(state: WarRoomState, view: WarRoomView): { heading: string; title: string; text: string } | null {
+function readerContent(
+  state: WarRoomState,
+  view: WarRoomView,
+): { heading: string; title: string; text: string; meta: string; narrator: { operator: OperatorView; provider: string } | null } | null {
   const open = state.reading;
   if (!open) return null;
   const s = view.rooms.flatMap((r) => r.sessions).find((x) => x.id === open.id);
   if (!s) return null;
-  if (open.agent == null) return s.last_reply ? { heading: copy.detail.finalAnswer, title: s.title ?? deskName(s), text: s.last_reply } : null;
+  const repo = view.rooms.find((r) => r.sessions.some((x) => x.id === s.id))?.repo_name;
+  const meta = [repo, s.branch, providerName(s.provider)].filter(Boolean).join(" · ");
+  // Who worked on it tells it; a subagent's result has no crew member of its own.
+  const narrator = s.operator && open.agent == null ? { operator: s.operator, provider: s.provider } : null;
+  if (open.agent == null)
+    return s.last_reply ? { heading: copy.detail.finalAnswer, title: s.title ?? deskName(s), text: s.last_reply, meta, narrator } : null;
   const sub = state.detail?.id === open.id && state.detail.agent?.id === open.agent ? state.detail.agent.data : null;
   if (!sub?.last_reply) return null;
   const agent = sub.agent ?? s.subagents.find((a) => a.id === open.agent);
@@ -222,5 +233,7 @@ function readerContent(state: WarRoomState, view: WarRoomView): { heading: strin
     heading: agent?.running ? copy.subagent.lastReply : copy.subagent.result,
     title: agent ? agentName(agent) : copy.subagent.title,
     text: sub.last_reply,
+    meta,
+    narrator,
   };
 }

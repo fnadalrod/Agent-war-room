@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MINI, SPRITE_W, blink, body, lounging, seated, waving } from "./sprites";
+import { MINI, SPRITE_W, blink, body, lounging, seated, talking, waving } from "./sprites";
 
 describe("sprites", () => {
   it("every pose is a clean rectangle of known pixels", () => {
@@ -36,6 +36,7 @@ describe("sprites", () => {
     const closed = blink(face);
     expect(closed.join("")).not.toMatch(/[ew]/);
     expect(closed).toHaveLength(face.length);
+    expect(talking(face).join("").split("o").length).toBeGreaterThan(face.join("").split("o").length);
     // From behind there are no eyes to close.
     expect(blink(body("up", false, 0))).toEqual(body("up", false, 0));
   });

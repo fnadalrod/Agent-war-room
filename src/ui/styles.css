@@ -2323,8 +2323,8 @@ pre.diff [data-line="file"] {
 }
 
 .operator-card canvas {
-  width: 48px;
-  height: 60px;
+  width: 60px;
+  height: 78px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--rank) 8%, var(--bg));
   image-rendering: pixelated;
@@ -2448,8 +2448,8 @@ pre.diff [data-line="file"] {
 }
 
 .crew-portrait {
-  width: 32px;
-  height: 40px;
+  width: 40px;
+  height: 52px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--rank) 10%, var(--bg));
   image-rendering: pixelated;
@@ -3816,4 +3816,171 @@ html[data-window="toasts"] body {
 .topbar-title h1 {
   display: flex;
   align-items: baseline;
+}
+
+/* ---------- The answer reader: told by whoever worked on it ---------- */
+.reader-stage {
+  display: flex;
+  gap: 22px;
+  align-items: flex-end;
+  width: min(1060px, 100%);
+  max-height: calc(100dvh - 48px);
+}
+
+.reader-stage[data-narrated="false"] {
+  justify-content: center;
+}
+
+.reader {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-height: calc(100dvh - 48px);
+  border-color: var(--border-strong);
+  background: linear-gradient(180deg, #0f1828, #0b121e);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(0 0 0 / 0.5);
+}
+
+.reader::after {
+  --hud: color-mix(in srgb, var(--accent) 70%, transparent);
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background:
+    linear-gradient(var(--hud), var(--hud)) top left / 14px 1px,
+    linear-gradient(var(--hud), var(--hud)) top left / 1px 14px,
+    linear-gradient(var(--hud), var(--hud)) top right / 14px 1px,
+    linear-gradient(var(--hud), var(--hud)) top right / 1px 14px,
+    linear-gradient(var(--hud), var(--hud)) bottom right / 14px 1px,
+    linear-gradient(var(--hud), var(--hud)) bottom right / 1px 14px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  content: "";
+}
+
+/* The speech tail, from the answer to its teller's head. */
+.reader-stage[data-narrated="true"] .reader::before {
+  position: absolute;
+  bottom: 118px;
+  left: -9px;
+  width: 16px;
+  height: 16px;
+  border-bottom: 1px solid var(--border-strong);
+  border-left: 1px solid var(--border-strong);
+  background: #0c1420;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.reader > header {
+  padding: 16px 16px 14px 26px;
+  border-bottom-color: var(--border);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 60%);
+}
+
+.reader > header > div {
+  gap: 3px;
+}
+
+.reader-kind {
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+}
+
+.reader > header strong {
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.reader-meta {
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reader-body {
+  padding: 26px 40px 34px;
+}
+
+.reader-body .md {
+  max-width: 76ch;
+}
+
+.reader-narrator {
+  --rank: var(--muted);
+  display: grid;
+  flex: none;
+  gap: 8px;
+  justify-items: center;
+  width: 150px;
+  margin: 0 0 6px;
+  animation: narrator-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.narrator-portrait {
+  width: 140px;
+  height: 182px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--rank) 35%, transparent)) drop-shadow(0 6px 0 rgb(0 0 0 / 0.35));
+}
+
+.reader-narrator[data-speaking="true"] .narrator-portrait {
+  animation: narrator-bob 280ms steps(2, jump-none) infinite;
+}
+
+.reader-narrator figcaption {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--rank) 45%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--rank) 10%, var(--surface));
+  text-align: center;
+}
+
+.reader-narrator figcaption strong {
+  font-size: 13px;
+}
+
+.reader-narrator figcaption span {
+  color: var(--rank);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@keyframes narrator-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes narrator-bob {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+/* Narrow windows: the teller steps aside, the answer takes the width. */
+@media (max-width: 900px) {
+  .reader-narrator,
+  .reader-stage[data-narrated="true"] .reader::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-narrator,
+  .reader-narrator[data-speaking="true"] .narrator-portrait {
+    animation: none;
+  }
 }

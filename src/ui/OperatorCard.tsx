@@ -2,22 +2,23 @@ import { useEffect, useRef } from "react";
 import type { OperatorView } from "../domain/generated/OperatorView";
 import { copy } from "../domain/copy";
 import { levelProgress, rankOf } from "../domain/crew";
-import { body, drawSprite, palette } from "./pixel/sprites";
+import { body, drawSprite, palette, type Sprite, SPRITE_W, STAND_TOP } from "./pixel/sprites";
 import { hash } from "./pixel/sim";
 
-/** Logical size of the portrait: the 12×17 agent with a margin, blown up by CSS. */
-const W = 16;
-const H = 20;
+/** Logical size of the portrait: the standing agent with a margin, blown up by CSS. */
+const W = SPRITE_W + 4;
+const H = STAND_TOP + 4;
 
-/** An operator's pixel self, as in the War Room (see `agent` in paint.ts), blown up by CSS. */
-export function Portrait({ id, provider, className }: { id: number; provider: string; className?: string }) {
+/** An operator's pixel self, as in the War Room (see `agent` in paint.ts), blown up by CSS. `pose`
+ *  draws another frame of them (blinking, talking). */
+export function Portrait({ id, provider, className, pose }: { id: number; provider: string; className?: string; pose?: Sprite }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
     ctx.clearRect(0, 0, W, H);
-    drawSprite(ctx, body("down", false, 0), 2, 2, palette(provider, hash(`op:${id}`)));
-  }, [id, provider]);
+    drawSprite(ctx, pose ?? body("down", false, 0), 2, 2, palette(provider, hash(`op:${id}`)));
+  }, [id, provider, pose]);
   return <canvas ref={canvas} className={className ?? "portrait"} width={W} height={H} aria-hidden />;
 }
 

@@ -150,6 +150,14 @@ export function blink(sprite: Sprite): Sprite {
   );
 }
 
+/** Mid-word: the mouth opens a pixel lower. */
+export function talking(sprite: Sprite): Sprite {
+  const mouth = sprite.findIndex((row) => row.includes("o"));
+  if (mouth < 0 || mouth + 1 >= sprite.length) return sprite;
+  const cols = [...sprite[mouth]].flatMap((c, i) => (c === "o" ? [i] : []));
+  return sprite.map((row, i) => (i === mouth + 1 ? [...row].map((c, j) => (cols.includes(j) ? "o" : c)).join("") : row));
+}
+
 /** A blink lasts two frames of every ~70, at a moment of its own for each agent. */
 export function blinking(frame: number, seed: number): boolean {
   return (frame + (seed % 97)) % 71 < 2;
