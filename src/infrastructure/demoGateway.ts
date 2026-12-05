@@ -221,6 +221,8 @@ function initialRooms(): RoomView[] {
           status_label: STATUS.thinking,
           last_action: "Edit · pixie-header.component.ts",
           title: "Animated Pixie header",
+          // Working, with what it said at the end of its previous turn.
+          last_reply: "The header animates now; next I'll check its contrast and the reduced-motion case.",
           skills: [{ name: "anthropic-skills:docx", source: "plugin", by_user: false, by_agent: true, count: 1, last_at: minutes(10) }],
           worktree_path: "/code/Harbor3Repo-wt-f1",
           branch: "feat/pixie",

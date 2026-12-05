@@ -215,7 +215,13 @@ function legacyPlace(): Place {
 function readerContent(
   state: WarRoomState,
   view: WarRoomView,
-): { heading: string; title: string; text: string; meta: string; narrator: { operator: OperatorView; provider: string } | null } | null {
+): {
+  heading: string;
+  title: string;
+  text: string;
+  meta: string;
+  narrator: { operator: OperatorView; provider: string; working: boolean } | null;
+} | null {
   const open = state.reading;
   if (!open) return null;
   const s = view.rooms.flatMap((r) => r.sessions).find((x) => x.id === open.id);
@@ -223,9 +229,20 @@ function readerContent(
   const repo = view.rooms.find((r) => r.sessions.some((x) => x.id === s.id))?.repo_name;
   const meta = [repo, s.branch, providerName(s.provider)].filter(Boolean).join(" · ");
   // Who worked on it tells it; a subagent's result has no crew member of its own.
-  const narrator = s.operator && open.agent == null ? { operator: s.operator, provider: s.provider } : null;
+  const working = s.attention === "working";
+  const narrator =
+    s.operator && open.agent == null ? { operator: s.operator, provider: s.provider, working } : null;
   if (open.agent == null)
-    return s.last_reply ? { heading: copy.detail.finalAnswer, title: s.title ?? deskName(s), text: s.last_reply, meta, narrator } : null;
+    return s.last_reply
+      ? {
+          // Still working: what it said last, not its final word.
+          heading: working ? copy.detail.lastReply : copy.detail.finalAnswer,
+          title: s.title ?? deskName(s),
+          text: s.last_reply,
+          meta,
+          narrator,
+        }
+      : null;
   const sub = state.detail?.id === open.id && state.detail.agent?.id === open.agent ? state.detail.agent.data : null;
   if (!sub?.last_reply) return null;
   const agent = sub.agent ?? s.subagents.find((a) => a.id === open.agent);

@@ -138,6 +138,9 @@ export function waving(frame: number): Sprite {
   });
 }
 
+/** Head and torso, facing us: someone behind a desk. */
+export const bust: Sprite = [...HEAD_FRONT, ...TORSO];
+
 /** Seated on a sofa, facing us (the sofa hides the legs). */
 export const lounging: Sprite = [...HEAD_FRONT, ...TORSO, sym("...kPPPP")];
 

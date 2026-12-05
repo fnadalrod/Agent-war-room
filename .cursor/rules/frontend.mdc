@@ -76,8 +76,9 @@ alwaysApply: false
 - A final answer at reading size: `store.readAnswer(id, agent?)` → `state.reading`, rendered once by
   `App` (`AnswerReader`, a portal over the whole window, with copy; its Esc is caught first). The
   session's operator stands beside it as its teller (`Narrator`: the pixel self talking as it opens,
-  then blinking — `talking`/`blink` in `sprites.ts`; hidden under 900 px; none for subagent results),
-  and the header carries repo · branch · agent. Opened
+  then blinking — `talking`/`blink` in `sprites.ts`; behind a laptop, typing, while the session still
+  works, and then the heading says "Last reply"; holding up a report once done; hidden under 900 px;
+  none for subagent results), and the header carries repo · branch · agent. Opened
   from the preview, cards and queue rows (not while working), the desk menu and the `r` key.
 - Opening a finished session preview (after successful load) or its main answer marks it seen.
   It moves to the lobby with its detail/history intact. Background refreshes and subagent results
