@@ -16,6 +16,7 @@ import { WarRoomScene } from "./pixel/WarRoomScene";
 import { RoomPanel } from "./RoomPanel";
 import { ShortcutHelp } from "./ShortcutHelp";
 import { SettingsMenu } from "./SettingsMenu";
+import { CrewMenu } from "./CrewMenu";
 import { useShortcuts } from "./useShortcuts";
 import { useNow, usePreference, useWarRoom } from "./useStore";
 
@@ -58,6 +59,7 @@ export function App({ store, language, onLanguageChange }: Props) {
                 <b>{countBy(fullView, a)}</b> {copy.attention[a]}
               </span>
             ))}
+            <CrewMenu view={fullView} store={store} />
           </div>
         )}
 

@@ -41,6 +41,33 @@ pub struct WarRoomView {
     /// Permissions successfully answered by automatic approval during this app run.
     #[ts(type = "number")]
     pub auto_approved: u64,
+    /// Every crew operator: busy ones first, then by level.
+    pub crew: Vec<CrewMemberView>,
+}
+
+/// One operator of the crew and what they are doing now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct CrewMemberView {
+    pub operator: OperatorView,
+    /// Which agent they work for (`claude`, `codex`…).
+    pub provider: String,
+    /// The session they are on; `null` while free.
+    pub session: Option<String>,
+    /// Since when they are free (or were hired).
+    #[ts(type = "number")]
+    pub free_since: i64,
+}
+
+impl From<&Operator> for CrewMemberView {
+    fn from(o: &Operator) -> Self {
+        Self {
+            operator: o.into(),
+            provider: format!("{:?}", o.provider).to_lowercase(),
+            session: o.session.as_ref().map(|s| s.0.clone()),
+            free_since: o.free_since.0,
+        }
+    }
 }
 
 /// A working session with no activity for this long is flagged as possibly stuck.
@@ -437,7 +464,7 @@ pub fn project(
         today.add(&summary.usage_today);
     }
     let aggregate = rooms.iter().map(|r| r.attention).max().unwrap_or(AttentionView::Offline);
-    WarRoomView { aggregate, rooms, today: (&today).into(), auto_approved: 0 }
+    WarRoomView { aggregate, rooms, today: (&today).into(), auto_approved: 0, crew: Vec::new() }
 }
 
 /// Files edited by more than one live, not archived session of the same worktree, per session.

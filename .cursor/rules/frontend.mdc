@@ -36,7 +36,8 @@ alwaysApply: false
   from the header "+", a room's "More options…" and a right click on a repo's deck in the War Room. Unpriced usage
   shows tokens only (`usageLabel`).
 - Filters start folded to one line (remembered in localStorage); the header must fit on two lines at
-  1500 px with the preview open (it tightens and the Agents button drops its label then).
+  1500 px with the preview open (it tightens, the Agents and crew buttons drop their labels and the
+  "?" button hides — the key still works).
 - New data from the core: add it in `view.rs`, regenerate, then fixtures (`src/test/fixtures.ts`) and
   the demo (`demoGateway.ts`) — the demo is what screenshots show.
 - Styling: one `ui/styles.css` on tokens. `--c` = attention color via `data-attention`; `--k` = skill
@@ -45,7 +46,11 @@ alwaysApply: false
   (level and name; `full` adds the bar to the next level): card footer, desk menu and the pixel hover
   tip. The preview's header has `OperatorCard` beside the title: the operator's pixel self (same
   palette as the War Room), name, rank and level. Ranks (Intern → Legend) come from the level in
-  `src/domain/crew.ts` (`rankOf`), coloured by `data-rank` (`--rank`). The demo makes one per session (`demoOperator`).
+  `src/domain/crew.ts` (`rankOf`), coloured by `data-rank` (`--rank`). The roster is `view.crew`
+  (busy first, then by experience): `CrewMenu`, a pill beside the header counters (busy/total),
+  lists every operator with portrait, rank, XP and their session (click → its preview) or since when
+  they are free. Every `SessionView` the core builds carries `operator` (the room *and* the preview's
+  `session_detail`). The demo makes one per session (`demoOperator`).
 - Links in agent Markdown never navigate the app window (`Markdown.tsx` → `openExternal`, http(s) only).
 - The detail panel is the one place for a session's depth: task, last reply, usage, changes (on
   demand), skills, subagents (clickable → subagent view, Esc goes back), recent timeline with the

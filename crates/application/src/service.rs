@@ -430,6 +430,7 @@ impl WarRoomService {
             let mut view = view::session_view(session, self.summaries().get(&id), can_approve, self.ports.clock.now());
             self.enrich_question(&id, &mut view);
             view.shared_files = view::shared_files(&room, &self.summaries()).remove(&id).unwrap_or_default();
+            view.operator = self.crew().operator_of(&id).map(view::OperatorView::from);
             (view, session.transcript_path.clone().map(|p| (session.provider, p)))
         };
         let timeline = transcript
@@ -652,6 +653,9 @@ impl WarRoomService {
             }
         }
         view.auto_approved = self.auto_approved.load(Ordering::SeqCst);
+        let mut members: Vec<&awr_domain::Operator> = crew.operators.iter().collect();
+        members.sort_by_key(|o| (o.session.is_none(), std::cmp::Reverse(o.xp), o.id));
+        view.crew = members.into_iter().map(view::CrewMemberView::from).collect();
         view
     }
 
@@ -1282,6 +1286,18 @@ mod tests {
         let view = second.svc.view();
         let b = view.rooms[0].sessions.iter().find(|s| s.id == "b").unwrap();
         assert_eq!(b.operator.as_ref().map(|o| (o.id, o.sessions)), Some((operator.id, 1)), "the free operator, not a new hire");
+    }
+
+    #[test]
+    fn the_preview_shows_the_same_operator_as_the_room() {
+        let h = harness();
+        h.svc.ingest(signal("a", "prompt")).unwrap();
+        let view = h.svc.view();
+        let operator = view.rooms[0].sessions[0].operator.clone();
+        assert!(operator.is_some());
+        assert_eq!(view.crew.len(), 1);
+        assert_eq!(view.crew[0].session.as_deref(), Some("a"), "the roster says who is on what");
+        assert_eq!(h.svc.session_detail(id("a"), 10).unwrap().session.operator, operator);
     }
 
     #[test]

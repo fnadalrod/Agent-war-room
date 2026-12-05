@@ -390,6 +390,16 @@
       "antigravity": "Antigravity"
     },
     "operator": {
+      "crew_button": "Crew",
+      "crew_title": "Your crew: who works on what",
+      "crew_count_one": "{n} operator",
+      "crew_count_other": "{n} operators",
+      "crew_busy": "{n} on a session",
+      "crew_free_one": "{n} free",
+      "crew_free_other": "{n} free",
+      "free_since": "Free · {since}",
+      "crew_empty": "Nobody hired yet: the first session hires its operator.",
+      "open_session": "Open their session",
       "card_label": "Operator on this session",
       "rank": {
         "intern": "Intern",

@@ -9,17 +9,20 @@ import { hash } from "./pixel/sim";
 const W = 16;
 const H = 20;
 
-/** The operator on a session, as a card beside its title: their pixel self, name, rank and level. */
-export function OperatorCard({ operator, provider }: { operator: OperatorView | null; provider: string }) {
+/** An operator's pixel self, as in the War Room (see `agent` in paint.ts), blown up by CSS. */
+export function Portrait({ id, provider, className }: { id: number; provider: string; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const id = operator?.id;
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d");
-    if (!ctx || id === undefined) return;
+    if (!ctx) return;
     ctx.clearRect(0, 0, W, H);
-    // The same looks as in the War Room (see `agent` in paint.ts).
     drawSprite(ctx, body("down", false, 0), 2, 2, palette(provider, hash(`op:${id}`)));
   }, [id, provider]);
+  return <canvas ref={canvas} className={className ?? "portrait"} width={W} height={H} aria-hidden />;
+}
+
+/** The operator on a session, as a card beside its title: their pixel self, name, rank and level. */
+export function OperatorCard({ operator, provider }: { operator: OperatorView | null; provider: string }) {
   if (!operator) return null;
   const { name, level, xp, level_xp, next_xp, sessions } = operator;
   const rank = rankOf(level);
@@ -31,7 +34,7 @@ export function OperatorCard({ operator, provider }: { operator: OperatorView | 
       aria-label={copy.operator.cardLabel}
       title={`${copy.operator.title(name, level, xp, next_xp)} · ${copy.operator.sessions(sessions)}`}
     >
-      <canvas ref={canvas} width={W} height={H} aria-hidden />
+      <Portrait id={operator.id} provider={provider} />
       <figcaption>
         <strong className="operator-card-name">{name}</strong>
         <span className="operator-card-rank">

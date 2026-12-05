@@ -21,6 +21,7 @@ import type {
 } from "../domain/attention";
 import { coreStatus } from "../domain/i18n";
 import type { OperatorView } from "../domain/generated/OperatorView";
+import type { CrewMemberView } from "../domain/generated/CrewMemberView";
 
 const minutes = (m: number) => Date.now() - m * 60_000;
 /** When the demo opened: starts are fixed to it, like real ones, so seats do not reshuffle on each refresh. */
@@ -489,7 +490,19 @@ function project(rooms: RoomView[], autoApproved = 0): WarRoomView {
     (acc, s) => ({ ...acc, total_tokens: acc.total_tokens + s.usage.total_tokens, cost_usd: acc.cost_usd + s.usage.cost_usd }),
     usage(0, 0),
   );
-  return { aggregate: best(next.flatMap((r) => r.sessions)), rooms: next, today, auto_approved: autoApproved };
+  return { aggregate: best(next.flatMap((r) => r.sessions)), rooms: next, today, auto_approved: autoApproved, crew: demoRoster(next) };
+}
+
+/** Who is on what, as the core would say it: busy ones first, then by experience; two on the bench. */
+function demoRoster(rooms: RoomView[]): CrewMemberView[] {
+  const all = rooms.flatMap((r) => r.sessions);
+  const members: CrewMemberView[] = all.flatMap((s) =>
+    s.operator ? [{ operator: s.operator, provider: s.provider, session: s.alive ? s.id : null, free_since: s.status_since }] : [],
+  );
+  for (const id of ["bench-1", "bench-2"]) {
+    members.push({ operator: demoOperator(id), provider: "claude", session: null, free_since: minutes(id === "bench-1" ? 3 : 40) });
+  }
+  return members.sort((a, b) => Number(!a.session) - Number(!b.session) || b.operator.xp - a.operator.xp);
 }
 
 export function createDemo(): { rooms: WarRoomGateway; integration: IntegrationGateway; terminals: TerminalGateway } {

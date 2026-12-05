@@ -390,6 +390,16 @@
       "antigravity": "Antigravity"
     },
     "operator": {
+      "crew_button": "Plantilla",
+      "crew_title": "Tu plantilla: quién trabaja en qué",
+      "crew_count_one": "{n} operador",
+      "crew_count_other": "{n} operadores",
+      "crew_busy": "{n} en sesión",
+      "crew_free_one": "{n} libre",
+      "crew_free_other": "{n} libres",
+      "free_since": "Libre · {since}",
+      "crew_empty": "Aún no hay nadie: la primera sesión contrata a su operador.",
+      "open_session": "Abrir su sesión",
       "card_label": "Operador en esta sesión",
       "rank": {
         "intern": "Becario",

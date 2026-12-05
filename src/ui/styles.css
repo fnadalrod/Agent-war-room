@@ -270,7 +270,9 @@ button.linkish:hover:not(:disabled) {
   gap: 6px;
 }
 
-.app[data-detail="true"] .agents-label {
+.app[data-detail="true"] .agents-label,
+.app[data-detail="true"] .crew-label,
+.app[data-detail="true"] .topbar-tools > .help {
   display: none;
 }
 
@@ -2382,6 +2384,129 @@ pre.diff [data-line="file"] {
 /* Header: every agent behind one button. */
 .agents-menu {
   position: relative;
+}
+
+/* Header: the crew, busy/total, and the roster in a popover. */
+.crew-menu {
+  position: relative;
+}
+
+/* Next to the counters, in their pill shape: busy/total operators. */
+.crew-button {
+  --c: var(--text-2);
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  height: auto;
+  border: 0;
+  cursor: pointer;
+}
+
+.crew-button:hover,
+.crew-button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+}
+
+.crew-button b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.crew-popover {
+  right: auto;
+  left: 0;
+  width: 440px;
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+}
+
+.crew-summary {
+  margin: 0 0 10px;
+}
+
+.crew-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crew-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 170px);
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.crew-row[data-busy="false"] {
+  background: transparent;
+}
+
+.crew-portrait {
+  width: 32px;
+  height: 40px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--rank) 10%, var(--bg));
+  image-rendering: pixelated;
+}
+
+.crew-who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.crew-who strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.crew-rank {
+  color: var(--rank);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.crew-who .operator-xp {
+  width: 100%;
+  max-width: 140px;
+}
+
+.crew-session {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  padding: 3px 8px;
+  font-size: 12px;
+  justify-self: end;
+  max-width: 100%;
+}
+
+.crew-session-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.crew-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.crew-free {
+  justify-self: end;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .settings-menu {

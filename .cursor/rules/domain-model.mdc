@@ -54,7 +54,8 @@ walk over first × last names, no repeats until the pool runs out) is hired only
 so the crew never outgrows the most sessions an agent ran at once. `Crew::sync(room, now)` is
 idempotent (`credited` per operator); the service calls it after every commit and on restore, and
 saves the snapshot through the `CrewStore` port (its own SQLite table: events are pruned, careers are
-not). `past` keeps a closed session's operator while the room knows the session. The snapshot is JSON
+not). `past` keeps a closed session's operator while the room knows the session. The view gets each
+session's `operator` and the whole roster (`WarRoomView.crew`). The snapshot is JSON
 too: same compatibility rule as events (`#[serde(default)]`, no renames).
 
 ## Persistence compatibility (hard rule)
