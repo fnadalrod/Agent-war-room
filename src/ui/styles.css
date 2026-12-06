@@ -3121,6 +3121,27 @@ input:focus-visible {
   color: var(--text);
 }
 
+/* A newer release is out: one click installs it and restarts. */
+.side-update {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.side-update:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
 .nav-item[aria-current="page"],
 .side-switch[aria-pressed="true"],
 .side-foot .crew-button[aria-expanded="true"] {

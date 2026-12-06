@@ -65,3 +65,12 @@ pub fn toast_test_title() -> &'static str {
 pub fn toast_test_body() -> &'static str {
     t("shell.toast.test_body")
 }
+
+// Self-update.
+
+pub fn update_none() -> &'static str {
+    t("shell.update.none")
+}
+pub fn update_failed(reason: &str) -> String {
+    tf("shell.update.failed", &[("reason", &reason)])
+}

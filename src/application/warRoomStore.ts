@@ -19,6 +19,7 @@ import type {
   Launched,
   LaunchTarget,
   TerminalGateway,
+  UpdateStatus,
   WarRoomGateway,
 } from "./ports";
 
@@ -56,6 +57,8 @@ export type WarRoomState = {
   /** One per supported agent; empty until loaded. */
   integrations: IntegrationStatus[];
   autostart: boolean | null;
+  /** Null until the first check answers (or if it can't: offline, demo). */
+  update: (UpdateStatus & { installing: boolean }) | null;
   /** Null until the core reports whether automatic permission approval is enabled. */
   autoApprove: boolean | null;
   error: string | null;
@@ -64,10 +67,12 @@ export type WarRoomState = {
 };
 
 const TOAST_MS = 3500;
+/** How often a running app asks GitHub for a newer release. */
+const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
 
 /** Framework-free store: the UI subscribes with `useSyncExternalStore`. */
 export class WarRoomStore {
-  private state: WarRoomState = { view: null, filter: NO_FILTER, detail: null, terminal: null, reading: null, launching: null, integrations: [], autostart: null, autoApprove: null, error: null, toast: null, busy: false };
+  private state: WarRoomState = { view: null, filter: NO_FILTER, detail: null, terminal: null, reading: null, launching: null, integrations: [], autostart: null, update: null, autoApprove: null, error: null, toast: null, busy: false };
   private readonly listeners = new Set<() => void>();
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly rooms: WarRoomGateway;
@@ -140,9 +145,12 @@ export class WarRoomStore {
       (autostart) => this.set({ autostart }),
       () => this.set({ autostart: null }),
     );
+    void this.checkUpdate(true);
+    const updates = setInterval(() => void this.checkUpdate(true), UPDATE_CHECK_MS);
     return () => {
       unsubscribe();
       offOpen();
+      clearInterval(updates);
     };
   }
 
@@ -448,6 +456,27 @@ export class WarRoomStore {
 
   setAutostart(enabled: boolean) {
     void this.run(async () => this.set({ autostart: await this.integration.setAutostart(enabled) }));
+  }
+
+  /** `quiet`: background checks stay silent when offline; asking explicitly shows the error. */
+  async checkUpdate(quiet = false) {
+    if (this.state.update?.installing) return;
+    try {
+      this.set({ update: { ...(await this.integration.checkUpdate()), installing: false } });
+    } catch (reason) {
+      if (!quiet) this.notify({ text: String(reason), tone: "warn" });
+    }
+  }
+
+  /** Downloads and installs the update; the app restarts when it is in place. */
+  installUpdate() {
+    const update = this.state.update;
+    if (!update?.available || update.installing) return;
+    this.set({ update: { ...update, installing: true } });
+    this.integration.installUpdate().catch((reason) => {
+      this.set({ update: { ...update, installing: false } });
+      this.notify({ text: String(reason), tone: "warn" });
+    });
   }
 
   uninstall(provider: string) {

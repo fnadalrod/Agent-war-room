@@ -164,6 +164,19 @@ export const copy = {
     noticeHint: t("settings.notice_hint"),
   },
 
+  /** Self-update (Options → Updates, and the sidebar button when one is out). */
+  update: {
+    title: t("update.title"),
+    version: (version: string) => t("update.version", { version }),
+    upToDate: t("update.up_to_date"),
+    available: (version: string) => t("update.available", { version }),
+    check: t("update.check"),
+    install: t("update.install"),
+    installing: t("update.installing"),
+    button: (version: string) => t("update.button", { version }),
+    hint: t("update.hint"),
+  },
+
   /** What automatic approval answers by itself (the bird's settings). */
   autoApprove: {
     title: t("auto_approve.title"),

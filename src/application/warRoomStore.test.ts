@@ -153,4 +153,32 @@ describe("WarRoomStore", () => {
     expect(answerQuestion).toHaveBeenCalledWith(session.id, answers);
     expect(store.snapshot().toast?.text).toBe(copy.toasts.questionAnswered);
   });
+
+  it("offers a newer release and lets the user retry if installing fails", async () => {
+    const demo = createDemo();
+    const installUpdate = vi.fn().mockRejectedValue("Update failed: offline");
+    const integration = {
+      ...demo.integration,
+      checkUpdate: vi.fn().mockResolvedValue({ current: "0.1.0", available: "0.2.0" }),
+      installUpdate,
+    };
+    const store = new WarRoomStore(demo.rooms, integration, demo.terminals);
+    await store.checkUpdate();
+    expect(store.snapshot().update).toEqual({ current: "0.1.0", available: "0.2.0", installing: false });
+
+    store.installUpdate();
+    expect(store.snapshot().update?.installing).toBe(true);
+    await vi.waitFor(() => expect(store.snapshot().update?.installing).toBe(false));
+    expect(installUpdate).toHaveBeenCalledOnce();
+    expect(store.snapshot().toast).toEqual({ text: "Update failed: offline", tone: "warn" });
+  });
+
+  it("keeps background update checks quiet when offline", async () => {
+    const demo = createDemo();
+    const integration = { ...demo.integration, checkUpdate: vi.fn().mockRejectedValue("offline") };
+    const store = new WarRoomStore(demo.rooms, integration, demo.terminals);
+    await store.checkUpdate(true);
+    expect(store.snapshot().update).toBeNull();
+    expect(store.snapshot().toast).toBeNull();
+  });
 });

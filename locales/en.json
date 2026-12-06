@@ -78,6 +78,10 @@
     "toast": {
       "test_title": "Ada Moreno · Agent War Room",
       "test_body": "This is how a finished turn or a question will look. Go to opens its window; View, its preview."
+    },
+    "update": {
+      "none": "There is no update to install. Check again.",
+      "failed": "Update failed: {reason}"
     }
   },
   "bridge": {
@@ -513,6 +517,17 @@
       "suggested": "Suggested",
       "send_suggestion": "Send what Claude suggests",
       "suggestion_placeholder": "{suggestion} (Tab to take it)"
+    },
+    "update": {
+      "title": "Updates",
+      "version": "Version {version}",
+      "up_to_date": "You have the latest version.",
+      "available": "Version {version} is available.",
+      "check": "Check now",
+      "install": "Update and restart",
+      "installing": "Updating…",
+      "button": "Update to {version}",
+      "hint": "Downloads the signed release from GitHub and restarts the app; running agents keep going."
     }
   }
 }

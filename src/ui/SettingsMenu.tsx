@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { WarRoomState, WarRoomStore } from "../application/warRoomStore";
 import { copy } from "../domain/copy";
 import { type NoticeStyle, TOAST_SECONDS } from "../domain/toasts";
 import { canTestToast, noticePrefs, saveNoticePrefs, testToast } from "../infrastructure/noticePreference";
@@ -8,10 +9,12 @@ type Props = {
   language: string;
   busy: boolean;
   onLanguageChange: (language: string) => Promise<void>;
+  update: WarRoomState["update"];
+  store: WarRoomStore;
 };
 
 /** App preferences. Changing language reloads once so every precomputed string changes together. */
-export function SettingsMenu({ language, busy, onLanguageChange }: Props) {
+export function SettingsMenu({ language, busy, onLanguageChange, update, store }: Props) {
   const [open, setOpen] = useState(false);
   const [changing, setChanging] = useState(false);
   const [notices, setNotices] = useState(noticePrefs);
@@ -76,6 +79,26 @@ export function SettingsMenu({ language, busy, onLanguageChange }: Props) {
                   {copy.settings.test}
                 </button>
               )}
+            </>
+          )}
+          {update && (
+            <>
+              <hr />
+              <strong>{copy.update.title}</strong>
+              <p className="small">
+                {copy.update.version(update.current)} ·{" "}
+                {update.available ? copy.update.available(update.available) : copy.update.upToDate}
+              </p>
+              {update.available ? (
+                <button className="primary" disabled={update.installing} onClick={() => store.installUpdate()}>
+                  {update.installing ? copy.update.installing : copy.update.install}
+                </button>
+              ) : (
+                <button className="ghost" onClick={() => void store.checkUpdate()}>
+                  {copy.update.check}
+                </button>
+              )}
+              <p className="muted small">{copy.update.hint}</p>
             </>
           )}
         </div>

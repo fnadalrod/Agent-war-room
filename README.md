@@ -246,7 +246,15 @@ if it cannot find the window, it opens its preview. If the app is not running, i
 
 ## Installation
 
-There are no prebuilt releases yet: you build Agent War Room from source, either to run it in
+Prebuilt installers are on the [releases page](https://github.com/fnadalrod/Agent-war-room/releases).
+Once installed, the app keeps itself up to date: it checks the latest release on start and every few
+hours, and when one is out the sidebar offers **Update to …** (also in **Options → Updates**). The
+download is verified against the app's signing key before it is installed, then the app restarts;
+running agents are not affected. AppImage updates in place; `.deb`/`.rpm` ask for your password
+(`pkexec`); Windows runs the installer. Builds before 0.2.0 have no updater: install a newer one by hand
+once.
+
+You can also build Agent War Room from source, either to run it in
 development mode or to produce an installable package. Both paths use [Tauri 2](https://tauri.app),
 which compiles the Rust core into a native binary and embeds the React front end in the system
 WebView (WebKitGTK on Linux, WKWebView on macOS, WebView2 on Windows).
@@ -379,7 +387,9 @@ npm run package -- --verbose            # see what the bundler is doing
 
 Without a machine of each OS, the CI workflow (`.github/workflows/ci.yml`) builds them all: run it
 by hand (**Actions → ci → Run workflow**) or push a `v*` tag, and download the installers from the
-run's artifacts.
+run's artifacts. A `v*` tag also drafts the GitHub release with every installer and the signed
+`latest.json` the updater reads (signed with the `TAURI_SIGNING_PRIVATE_KEY` repository secret);
+installed apps see the update once the draft is published.
 
 ### Install the package
 

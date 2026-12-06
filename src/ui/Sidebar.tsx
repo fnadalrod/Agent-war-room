@@ -100,9 +100,21 @@ export function Sidebar({ view, state, store, place, onPlace, showArchived, onSh
           <span>{copy.topbar.archived}</span>
           <span className="nav-count">{view ? archivedCount(view) : 0}</span>
         </button>
+        {state.update?.available && (
+          <button className="side-update" disabled={state.update.installing} onClick={() => store.installUpdate()}>
+            <span aria-hidden>↑</span>
+            <span>{state.update.installing ? copy.update.installing : copy.update.button(state.update.available)}</span>
+          </button>
+        )}
         <div className="side-tools">
           <AgentsMenu integrations={state.integrations} busy={state.busy} store={store} autostart={state.autostart} />
-          <SettingsMenu language={language} busy={state.busy} onLanguageChange={onLanguageChange} />
+          <SettingsMenu
+            language={language}
+            busy={state.busy}
+            onLanguageChange={onLanguageChange}
+            update={state.update}
+            store={store}
+          />
           <button className="icon help" onClick={onHelp} title={copy.shortcuts.button} aria-label={copy.shortcuts.button}>
             ?
           </button>

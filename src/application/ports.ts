@@ -78,7 +78,14 @@ export interface IntegrationGateway {
   /** Start the app (hidden, in the tray) on login. */
   autostart(): Promise<boolean>;
   setAutostart(enabled: boolean): Promise<boolean>;
+  /** Asks the latest GitHub release whether there is a newer version. */
+  checkUpdate(): Promise<UpdateStatus>;
+  /** Installs what the last check found and restarts the app (the promise may never settle). */
+  installUpdate(): Promise<void>;
 }
+
+/** Mirrors `UpdateStatus` in `src-tauri/src/updater.rs`. */
+export type UpdateStatus = { current: string; available: string | null };
 
 /** Where the filter is remembered across launches (on this machine). */
 export interface FilterStorage {

@@ -5,6 +5,7 @@ mod commands;
 mod locale;
 mod toasts;
 mod tray;
+mod updater;
 
 use awr_application::ports::IntegrationInstaller;
 use awr_application::{AgentPorts, Ports, WarRoomService};
@@ -55,6 +56,8 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec![HIDDEN_FLAG]),
         ))
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updater::PendingUpdate::default())
         .invoke_handler(tauri::generate_handler![
             commands::ui_language,
             commands::set_ui_language,
@@ -97,6 +100,8 @@ pub fn run() {
             commands::toasts_layout,
             commands::toast_action,
             commands::test_toast,
+            updater::update_check,
+            updater::update_install,
         ])
         .setup(|app| {
             compose(app.handle())?;

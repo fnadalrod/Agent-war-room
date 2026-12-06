@@ -660,6 +660,9 @@ export function createDemo(): { rooms: WarRoomGateway; integration: IntegrationG
       uninstall: byProvider,
       autostart: async () => autostart,
       setAutostart: async (enabled) => (autostart = enabled),
+      // `?update=<version>` shows a release out, for screenshots.
+      checkUpdate: async () => ({ current: "0.1.0", available: new URLSearchParams(globalThis.location?.search ?? "").get("update") }),
+      installUpdate: done,
     },
     terminals: {
       list: async () => [],

@@ -5,6 +5,7 @@ import type {
   Launched,
   TerminalGateway,
   TerminalInfo,
+  UpdateStatus,
   WarRoomGateway,
 } from "../application/ports";
 import type {
@@ -75,6 +76,8 @@ export const tauriIntegrationGateway: IntegrationGateway = {
   uninstall: (provider) => invoke<IntegrationStatus>("uninstall_integration", { provider }),
   autostart: () => invoke<boolean>("autostart_enabled"),
   setAutostart: (enabled) => invoke<boolean>("set_autostart", { enabled }),
+  checkUpdate: () => invoke<UpdateStatus>("update_check"),
+  installUpdate: () => invoke("update_install"),
 };
 
 /** Must match `TOAST_EVENT` in `src-tauri/src/toasts.rs`. */

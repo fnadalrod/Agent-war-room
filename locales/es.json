@@ -78,6 +78,10 @@
     "toast": {
       "test_title": "Ada Moreno · Agent War Room",
       "test_body": "Así se verá un turno terminado o una pregunta. «Ir» abre su ventana; «Ver», su vista previa."
+    },
+    "update": {
+      "none": "No hay ninguna actualización que instalar. Vuelve a comprobarlo.",
+      "failed": "No se pudo actualizar: {reason}"
     }
   },
   "bridge": {
@@ -513,6 +517,17 @@
       "suggested": "Sugerido",
       "send_suggestion": "Enviar lo que sugiere Claude",
       "suggestion_placeholder": "{suggestion} (Tab para usarlo)"
+    },
+    "update": {
+      "title": "Actualizaciones",
+      "version": "Versión {version}",
+      "up_to_date": "Tienes la última versión.",
+      "available": "Está disponible la versión {version}.",
+      "check": "Comprobar ahora",
+      "install": "Actualizar y reiniciar",
+      "installing": "Actualizando…",
+      "button": "Actualizar a {version}",
+      "hint": "Descarga la versión firmada de GitHub y reinicia la app; los agentes en marcha siguen a lo suyo."
     }
   }
 }

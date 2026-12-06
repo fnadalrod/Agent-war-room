@@ -4,7 +4,7 @@
 //
 // Builds nothing: run `npm run build` first if the source changed (npm run shot does it for you).
 // Writes classic.png (full page), detail.png, reader.png, changes.png, diff.png, subagent.png, filtered.png,
-// agents.png, settings.png, shortcuts.png, question.png, pixel.png, pixel-later.png, pixel-menu.png, pixel-menu-asking.png,
+// agents.png, settings.png, update.png, shortcuts.png, question.png, pixel.png, pixel-later.png, pixel-menu.png, pixel-menu-asking.png,
 // pixel-menu-squad.png,
 // lobby.png, closed.png, auto-approve.png and launch.png to <out-dir>.
 import { spawn } from "node:child_process";
@@ -97,6 +97,13 @@ try {
   await page.locator(".settings-menu > button").click();
   await shot("settings");
   await page.locator(".settings-menu > button").click();
+  // A newer release out: the sidebar offers it and Options says which.
+  await page.goto(`http://localhost:${port}/?lang=${lang}&update=0.2.0`);
+  await page.locator(".side-update").waitFor();
+  await page.locator(".settings-menu > button").click();
+  await shot("update");
+  await page.locator(".settings-menu > button").click();
+  await page.goto(`http://localhost:${port}/?lang=${lang}`);
   await page.keyboard.press("?");
   await shot("shortcuts");
   await page.keyboard.press("Escape");
