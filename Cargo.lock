@@ -10,7 +10,7 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "agent-war-room"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "awr-application",
  "awr-domain",
@@ -262,7 +262,7 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
 name = "awr-application"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "awr-domain",
  "awr-i18n",
@@ -274,7 +274,7 @@ dependencies = [
 
 [[package]]
 name = "awr-domain"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -282,14 +282,14 @@ dependencies = [
 
 [[package]]
 name = "awr-i18n"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "awr-infrastructure"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "awr-application",
  "awr-domain",
@@ -310,14 +310,14 @@ dependencies = [
 
 [[package]]
 name = "awr-procs"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sysinfo",
 ]
 
 [[package]]
 name = "awr-wire"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4893,7 +4893,7 @@ dependencies = [
 
 [[package]]
 name = "warroom-hook"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "awr-i18n",
  "awr-procs",
