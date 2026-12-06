@@ -32,7 +32,8 @@ both or neither.
   (`toasts`, the same page with `?window=toasts` → `src/toasts.tsx`), made on the first notice and
   remade if closed. Notices queue until the page calls `toasts_ready`; the page sizes the window to
   its cards (`toasts_layout`, 0 hides it) and Rust puts it in the bottom right of the work area of the
-  screen under the pointer. Wayland ignores that position: on KDE `Kwin::pin_to_corner` places it by
+  screen under the pointer. Transparency on macOS needs Tauri's `macos-private-api` feature plus
+  `app.macOSPrivateApi` in `tauri.conf.json` (without them `transparent()` does not exist there). Wayland ignores that position: on KDE `Kwin::pin_to_corner` places it by
   its caption and keeps it above. Buttons send `toast_action` (open/focus/approve) into the same
   channel as notification buttons; `test_toast` shows a sample from the settings. The `toasts`
   window is in `capabilities/default.json`.
